@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 </head>
 <body>
 <header>
@@ -48,12 +48,6 @@
     <p class="lead">15 моделей из одной коробки. Выбери картинку и собирай по шагам. Модель можно крутить пальцем.</p>
     <div id="levels"></div>
   </div>
-  <footer>
-    <p class="motto">BUILD<br>THINK<br>SOLVE<i>.</i></p>
-    <p><b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы.</p>
-    <p>ООО «BILGA GROUP», Ташкент. +998 77 282 52 25. Instagram: bilga.uz</p>
-    <p class="by" lang="en">created by Akhmadkhon Latipov</p>
-  </footer>
 </main>
 
 <main id="kit" hidden>
@@ -80,14 +74,23 @@
     </div>
   </section>
 </main>
+<!-- концовка: app.js ставит её на каждую вкладку и в конец сборки -->
+<template id="foot">
+  <footer>
+    <p class="motto">BUILD<br>THINK<br>SOLVE<i>.</i></p>
+    <p><b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы.</p>
+    <p>ООО «BILGA GROUP», Ташкент. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz</p>
+    <p class="by" lang="en">created by Akhmadkhon Latipov</p>
+  </footer>
+</template>
 <div id="toast" role="status"></div>
 
 <script src="three.min.js"></script>
-<script src="parts-data.js?v=3"></script>
-<script src="steps.js?v=3"></script>
-<script src="mech.js?v=3"></script>
-<script src="model.js?v=3"></script>
-<script src="shorts.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="parts-data.js?v=4"></script>
+<script src="steps.js?v=4"></script>
+<script src="mech.js?v=4"></script>
+<script src="model.js?v=4"></script>
+<script src="shorts.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

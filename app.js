@@ -1,7 +1,7 @@
 {
 const $ = (id) => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const IC = { play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>', on: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9a4.5 4.5 0 010 6M18.8 6a8.5 8.5 0 010 12"/></svg>',
-  off: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>', again: '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1M19 3.5v4h-4"/></svg>' };
+  off: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>', down: '<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>', again: '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1M19 3.5v4h-4"/></svg>' };
 
 // ---- озвучка голосом телефона
 let sound = false, saying = false;
@@ -16,30 +16,33 @@ let tt; function toast(s) { $('toast').textContent = s; $('toast').className = '
 
 // ---- видео
 const feed = $('feed');
-feed.innerHTML = SHORTS.map(q => `<section class="short" id="s-${q.slug}" aria-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
+feed.innerHTML = SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" aria-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
  <button class="play" aria-label="Смотреть: ${q.name}">${IC.play}</button>
- <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}">${q.go}</a><button class="again">${IC.again}Ещё раз</button></div></section>`).join('');
+ <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}">${q.go}</a><button class="again">${IC.again}Ещё раз</button>${i < SHORTS.length - 1 ? `<button class="down">${IC.down}Дальше</button>` : ''}</div></section>`).join('') + '<section class="last" aria-label="О наборе"></section>';
+for (const el of [feed.lastElementChild, $('mech'), $('kits'), document.querySelector('.scroller')]) el.append($('foot').content.cloneNode(true));
 $('topics').innerHTML = SHORTS.map(q => `<li><a href="#short-${q.slug}">${q.name}</a></li>`).join('');
 const S = SHORTS.map((q, i) => { const el = feed.children[i]; return { q, el, v: el.querySelector('video'), bar: el.querySelector('.prog b'), play: el.querySelector('.play'), end: el.querySelector('.end') }; });
 let act = -1;
+function step(d) { const el = feed.children[act + d]; if (el) el.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }
 function start(o) { const p = o.v.play(); if (p) p.catch(() => { o.play.hidden = !o.v.paused; }); } // со звуком браузер пускает только после касания: тогда остаётся большая кнопка
 function restart(o) { o.v.currentTime = 0; o.end.hidden = true; start(o); }
 function toggle(o) { if (o.v.ended) restart(o); else if (o.v.paused) start(o); else o.v.pause(); }
 function activate(i) { if (i === act) return; if (S[act]) S[act].v.pause(); act = i; document.querySelectorAll('#topics a').forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  if (!S[i]) return; // концовка после последнего ролика
   if (S[i].v.ended) S[i].v.currentTime = 0; if (!still) start(S[i]); if (view === 'shorts') history.replaceState(null, '', '#short-' + S[i].q.slug); }
 S.forEach(o => { const v = o.v; let retry = false;
-  v.onclick = o.play.onclick = () => toggle(o); o.el.querySelector('.again').onclick = () => restart(o);
+  v.onclick = o.play.onclick = () => toggle(o); o.el.querySelector('.again').onclick = () => restart(o); const dn = o.el.querySelector('.down'); if (dn) dn.onclick = () => step(1);
   v.onplay = () => { o.play.hidden = true; }; v.onpause = () => { o.play.hidden = v.ended || !o.end.hidden; };
   v.onended = () => { o.play.hidden = true; o.end.hidden = false; };
   v.ontimeupdate = v.onseeked = () => { const d = v.duration; if (!d) return; o.bar.style.width = v.currentTime / d * 100 + '%'; o.end.hidden = v.currentTime < d - o.q.goAt; o.play.hidden = !v.paused || !o.end.hidden; };
   v.onerror = async () => { if (retry) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); return; } retry = true; // если сервер не отдаёт видео частями (нужно iPhone), скачать целиком
     try { const r = await fetch(o.q.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); } }; });
-let near = 0; const onScroll = () => { if (view !== 'shorts' || !feed.clientHeight) return; const i = Math.max(0, Math.min(S.length - 1, Math.round(feed.scrollTop / feed.clientHeight))); clearTimeout(near); near = setTimeout(() => activate(i), 90); };
+let near = 0; const onScroll = () => { if (view !== 'shorts' || !feed.clientHeight) return; const i = Math.max(0, Math.min(S.length, Math.round(feed.scrollTop / feed.clientHeight))); clearTimeout(near); near = setTimeout(() => activate(i), 90); };
 feed.addEventListener('scroll', onScroll, { passive: true });
 addEventListener('keydown', e => { if (view === 'kit') { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); }
-  if (view === 'shorts' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const j = act + (e.key === 'ArrowDown' ? 1 : -1); if (S[j]) S[j].el.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }
-  if (view === 'shorts' && e.key === ' ' && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); toggle(S[act]); } });
-new ResizeObserver(() => { if (view === 'shorts' && S[act]) feed.scrollTop = act * feed.clientHeight; }).observe(feed);
+  if (view === 'shorts' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
+  if (view === 'shorts' && e.key === ' ' && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); if (S[act]) toggle(S[act]); } });
+new ResizeObserver(() => { if (view === 'shorts' && act >= 0) feed.scrollTop = act * feed.clientHeight; }).observe(feed);
 
 // ---- инструкции
 const pic = (k) => k === 'cord' ? '<svg viewBox="0 0 46 46" style="stroke:#0A0A29"><path d="M8 32c6-22 12 12 18-6s8-10 12-14"/></svg>' : `<img src="img/${k}.webp" alt="" width="46" height="46">`;
@@ -60,6 +63,7 @@ function goStep(i) { const n = kit.steps.length; st = Math.max(-1, Math.min(n, i
   const links = rel.length ? `<div><h3>${kit.mech ? 'Где пригодится' : 'Как это работает'}</h3><p class="links">${rel.map(q => `<a class="btn" href="${href(q)}">${q.name}</a>`).join('')}</p></div>` : '';
   $('kidea').innerHTML = kit.mech ? (kit.rule && (st < 0 || fin) ? ruleHtml(kit.rule) : '') + (fin ? links : '') : fin ? `<div><h3>Придумай своё</h3>${kit.idea}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">Мультик: ${sh.name.toLowerCase()}</a>` : ''}${links}` : '';
   [...$('bar').children].forEach((b, j) => { b.classList.toggle('on', j <= st + 1); j === st + 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
+  document.querySelector('.scroller footer').hidden = !fin;
   $('prev').disabled = st < 0; $('next').textContent = st < 0 ? 'Начать' : fin ? kit.mech ? 'К механизмам' : 'К моделям' : 'Дальше';
   if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say($('ktext').textContent); }
 $('prev').onclick = () => goStep(st - 1); $('next').onclick = () => st === kit.steps.length ? location.hash = kit.mech ? '#mech' : '#kits' : goStep(st + 1);
