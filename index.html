@@ -13,39 +13,41 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=6">
+<link rel="stylesheet" href="site.css?v=7">
 </head>
 <body>
 <header>
-  <a class="logo" href="#shorts" aria-label="BILGA, на главную"><img src="img/logo.png" alt="BILGA" width="720" height="248"></a>
-  <nav aria-label="Разделы">
-    <a href="#shorts" id="tab-shorts">Шортс</a>
-    <a href="#mech" id="tab-mech">Механизмы</a>
-    <a href="#kits" id="tab-kits">Инструкции</a>
+  <a class="logo" href="#shorts" data-label="BILGA, на главную"><img src="img/logo.png" alt="BILGA" width="720" height="248"></a>
+  <nav data-label="Разделы">
+    <a href="#shorts" id="tab-shorts" data-t>Шортс</a>
+    <a href="#mech" id="tab-mech" data-t>Механизмы</a>
+    <a href="#kits" id="tab-kits" data-t>Инструкции</a>
   </nav>
+  <label class="lang"><span id="langcode">RU</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    <select id="lang" aria-label="Язык, Language, Til"><option value="ru" lang="ru">Русский</option><option value="en" lang="en">English</option><option value="uz" lang="uz">Özbekça</option></select></label>
 </header>
 
 <main id="shorts" hidden>
   <aside>
-    <h1>Как всё крутится</h1>
-    <p>Посмотри мультик и собери такой же механизм из набора.</p>
+    <h1 data-t>Как всё крутится</h1>
+    <p data-t>Посмотри мультик и собери такой же механизм из набора.</p>
     <ul id="topics"></ul>
   </aside>
-  <div id="feed" tabindex="0" aria-label="Мультики"></div>
+  <div id="feed" tabindex="0" data-label="Мультики"></div>
 </main>
 
 <main id="mech" class="list" hidden>
   <div class="wrap">
-    <h1>Механизмы</h1>
-    <p class="lead">Как скреплять детали набора и что из этого выходит. Выбери картинку и крути модель пальцем.</p>
+    <h1 data-t>Механизмы</h1>
+    <p class="lead" data-t>Как скреплять детали набора и что из этого выходит. Выбери картинку и крути модель пальцем.</p>
     <div id="mlevels"></div>
   </div>
 </main>
 
 <main id="kits" class="list" hidden>
   <div class="wrap">
-    <h1>Что соберём?</h1>
-    <p class="lead">15 моделей из одной коробки. Выбери картинку и собирай по шагам. Модель можно крутить пальцем.</p>
+    <h1 data-t>Что соберём?</h1>
+    <p class="lead" data-t>15 моделей из одной коробки. Выбери картинку и собирай по шагам. Модель можно крутить пальцем.</p>
     <div id="levels"></div>
   </div>
 </main>
@@ -53,10 +55,10 @@
 <main id="kit" hidden>
   <div class="stage">
     <a class="back" id="back" href="#kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Все модели</span></a>
-    <button id="xray" aria-pressed="false">Сквозь стойки</button>
-    <canvas id="view" aria-label="3D-модель, её можно крутить"></canvas>
-    <span id="side">Вид сзади</span>
-    <p id="nogl" hidden>Этот браузер не показывает 3D. Собирайте по картинке и тексту.</p>
+    <button id="xray" aria-pressed="false" data-t>Сквозь стойки</button>
+    <canvas id="view" data-label="3D-модель, её можно крутить"></canvas>
+    <span id="side" data-t>Вид сзади</span>
+    <p id="nogl" hidden data-t>Этот браузер не показывает 3D. Собирайте по картинке и тексту.</p>
   </div>
   <section class="panel">
     <div class="bar" id="bar"></div>
@@ -68,8 +70,8 @@
       <div id="kidea"></div>
     </div>
     <div class="steps">
-      <button id="prev">Назад</button>
-      <button id="voice2" class="round" aria-pressed="false" aria-label="Озвучка"></button>
+      <button id="prev" data-t>Назад</button>
+      <button id="voice2" class="round" aria-pressed="false" data-label="Озвучка"></button>
       <button id="next" class="go">Дальше</button>
     </div>
   </section>
@@ -78,19 +80,20 @@
 <template id="foot">
   <footer>
     <p class="motto">BUILD<br>THINK<br>SOLVE<i>.</i></p>
-    <p><b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы.</p>
-    <p>ООО «BILGA GROUP», Ташкент. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz</p>
+    <p data-t><b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы.</p>
+    <p data-t>ООО «BILGA GROUP», Ташкент. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz</p>
     <p class="by" lang="en">created by Akhmadkhon Latipov</p>
   </footer>
 </template>
 <div id="toast" role="status"></div>
 
 <script src="three.min.js"></script>
-<script src="parts-data.js?v=6"></script>
-<script src="steps.js?v=6"></script>
-<script src="mech.js?v=6"></script>
-<script src="model.js?v=6"></script>
-<script src="shorts.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="lang.js?v=7"></script>
+<script src="parts-data.js?v=7"></script>
+<script src="steps.js?v=7"></script>
+<script src="mech.js?v=7"></script>
+<script src="model.js?v=7"></script>
+<script src="shorts.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

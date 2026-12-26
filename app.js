@@ -6,22 +6,24 @@ const IC = { play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>
 // ---- озвучка голосом телефона
 let sound = false, saying = false;
 const synth = window.speechSynthesis;
-const voice = () => synth && synth.getVoices().find(v => /^ru/i.test(v.lang));
+const VOICE = { ru: 'ru-RU', en: 'en-US', uz: 'uz-UZ' };
+const voice = () => { const l = synth ? synth.getVoices().filter(v => v.lang.slice(0, 2).toLowerCase() === LANG) : []; return l.find(v => v.lang.replace('_', '-') === VOICE[LANG]) || l[0]; };
+const mute = () => !synth || synth.getVoices().length > 0 && !voice(); // нет голоса для этого языка
 if (synth) try { synth.getVoices(); } catch (e) {}
 function hush() { saying = false; if (synth) synth.cancel(); }
-function say(txt) { hush(); if (!sound || !synth) return; const u = new SpeechSynthesisUtterance(txt); u.lang = 'ru-RU'; const v = voice(); if (v) u.voice = v; u.rate = .95; u.pitch = 1.15; saying = true; const done = () => { if (cur === u) saying = false; }; u.onend = u.onerror = done; const cur = say.u = u; synth.speak(u); }
-function setSound(v) { if (v && !synth || v && synth.getVoices().length && !voice()) { toast('На этом устройстве нет русского голоса. Читайте вслух сами.'); return; }
+function say(txt) { hush(); if (!sound || mute()) return; const u = new SpeechSynthesisUtterance(txt); const v = voice(); u.lang = v ? v.lang : VOICE[LANG]; if (v) u.voice = v; u.rate = .95; u.pitch = 1.15; saying = true; const done = () => { if (cur === u) saying = false; }; u.onend = u.onerror = done; const cur = say.u = u; synth.speak(u); }
+function setSound(v) { if (v && mute()) { toast(t('На этом устройстве нет русского голоса. Читайте вслух сами.')); v = false; }
   sound = v; $('voice2').innerHTML = v ? IC.on : IC.off; $('voice2').setAttribute('aria-pressed', v); if (!v) hush(); else speakNow(); }
 let tt; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(tt); tt = setTimeout(() => $('toast').className = '', 3500); }
 
 // ---- видео
 const feed = $('feed');
-feed.innerHTML = '<div id="track">' + SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" aria-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
- <button class="play" aria-label="Смотреть: ${q.name}">${IC.play}</button>
- <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}">${q.go}</a><button class="again">${IC.again}Ещё раз</button>${i < SHORTS.length - 1 ? `<button class="down">${IC.down}Дальше</button>` : ''}</div></section>`).join('') + '</div>';
+feed.innerHTML = '<div id="track">' + SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" data-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
+ <button class="play" data-label="Смотреть">${IC.play}</button>
+ <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}" data-t>${q.go}</a><button class="again">${IC.again}<span data-t>Ещё раз</span></button>${i < SHORTS.length - 1 ? `<button class="down">${IC.down}<span data-t>Дальше</span></button>` : ''}</div></section>`).join('') + '</div>';
 const track = $('track');
 for (const el of [document.querySelector('#shorts aside'), $('mech'), $('kits'), document.querySelector('.scroller')]) el.append($('foot').content.cloneNode(true));
-$('topics').innerHTML = SHORTS.map(q => `<li><a href="#short-${q.slug}">${q.name}</a></li>`).join('');
+$('topics').innerHTML = SHORTS.map(q => `<li><a href="#short-${q.slug}" data-t>${q.name}</a></li>`).join('');
 const S = SHORTS.map((q, i) => { const el = track.children[i]; return { q, el, v: el.querySelector('video'), bar: el.querySelector('.prog b'), play: el.querySelector('.play'), end: el.querySelector('.end') }; });
 let act = -1;
 function start(o) { const p = o.v.play(); if (p) p.catch(() => { o.play.hidden = !o.v.paused; }); } // со звуком браузер пускает только после касания: тогда остаётся большая кнопка
@@ -38,8 +40,8 @@ S.forEach(o => { const v = o.v; let retry = false;
   v.onplay = () => { o.play.hidden = true; }; v.onpause = () => { o.play.hidden = v.ended || !o.end.hidden; };
   v.onended = () => { o.play.hidden = true; o.end.hidden = false; };
   v.ontimeupdate = v.onseeked = () => { const d = v.duration; if (!d) return; o.bar.style.width = v.currentTime / d * 100 + '%'; o.end.hidden = v.currentTime < d - o.q.goAt; o.play.hidden = !v.paused || !o.end.hidden; };
-  v.onerror = async () => { if (retry) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); return; } retry = true; // если сервер не отдаёт видео частями (нужно iPhone), скачать целиком
-    try { const r = await fetch(o.q.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); } }; });
+  v.onerror = async () => { if (retry) { toast(t('Видео не загрузилось. Проверьте интернет и обновите страницу.')); return; } retry = true; // если сервер не отдаёт видео частями (нужно iPhone), скачать целиком
+    try { const r = await fetch(o.q.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast(t('Видео не загрузилось. Проверьте интернет и обновите страницу.')); } }; });
 // листание своё, а не прокруткой браузера: одно движение всегда даёт ровно один ролик
 let drag = null, moved = false;
 feed.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; drag = { y: e.clientY, x: e.clientX, t: e.timeStamp, on: false }; moved = false; });
@@ -65,29 +67,38 @@ addEventListener('keydown', e => { if (view === 'kit') { if (e.key === 'ArrowRig
 // ---- инструкции
 const pic = (k) => k === 'cord' ? '<svg viewBox="0 0 46 46" style="stroke:#0A0A29"><path d="M8 32c6-22 12 12 18-6s8-10 12-14"/></svg>' : `<img src="img/${k}.webp" alt="" width="46" height="46">`;
 const href = (k) => k.mech ? '#' + k.n : '#kit-' + k.slug, img = (k) => `img/${k.mech ? k.n : 'm' + k.n}.webp`;
-const cards = (box, levels, list) => $(box).innerHTML = levels.map((l, i) => `<h2>${l}</h2><div class="grid">${list.filter(k => k.lvl === i).map(k => `<a href="${href(k)}"><img src="${img(k)}" alt="" width="300" height="300" loading="lazy"><b>${k.name}</b><span>${k.learn}</span></a>`).join('')}</div>`).join('');
+const cards = (box, levels, list) => $(box).innerHTML = levels.map((l, i) => `<h2 data-t>${l}</h2><div class="grid">${list.filter(k => k.lvl === i).map(k => `<a href="${href(k)}"><img src="${img(k)}" alt="" width="300" height="300" loading="lazy"><b data-t>${k.name}</b><span data-t>${k.learn}</span></a>`).join('')}</div>`).join('');
 cards('levels', LEVELS, KIT); cards('mlevels', MECH_LEVELS, MECH);
 let viewer = null, kit = null, st = -1;
 const kindOf = {}; for (const n in POSE) for (const [id, kind, len] of POSE[n]) kindOf[n + id] = kind === 'axle' ? 'axle' + len : kind;
-const count = (words) => { const m = new Map(); for (const w of words) { const id = w.replace(/[\^v<>]$/, ''), k = id === 'cord' || id === 'belt' ? id : kindOf[kit.n + id]; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([k, n]) => `<li>${pic(k)}<span>${PART[k][0]}</span>${n > 1 ? `<b>× ${n}</b>` : ''}</li>`).join(''); };
+const count = (words) => { const m = new Map(); for (const w of words) { const id = w.replace(/[\^v<>]$/, ''), k = id === 'cord' || id === 'belt' ? id : kindOf[kit.n + id]; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([k, n]) => `<li>${pic(k)}<span>${t(PART[k][0])}</span>${n > 1 ? `<b>× ${n}</b>` : ''}</li>`).join(''); };
+function kitLabels(k) { $('back').lastElementChild.textContent = t(k.mech ? 'Все механизмы' : 'Все модели'); [...$('bar').children].forEach((b, i) => b.setAttribute('aria-label', i ? i > k.steps.length ? t('Готово') : t('Шаг {a}', { a: i }) : t('Детали'))); }
 function openKit(k) { kit = k; if (!viewer && viewer !== false) try { viewer = new Viewer($('view')); } catch (e) { viewer = false; $('nogl').hidden = false; $('view').style.cssText = 'object-fit:contain'; }
-  if (viewer) { viewer.xray = undefined; viewer.load(k); } else $('view').style.background = `url(${img(k)}) center/contain no-repeat`; $('xray').setAttribute('aria-pressed', !!k.see); $('back').href = k.mech ? '#mech' : '#kits'; $('back').lastElementChild.textContent = k.mech ? 'Все механизмы' : 'Все модели'; $('xray').hidden = ![...k.steps].some(s => s[1].includes('post'));
-  $('bar').innerHTML = Array.from({ length: k.steps.length + 2 }, (_, i) => `<button aria-label="${i ? i > k.steps.length ? 'Готово' : 'Шаг ' + i : 'Детали'}"></button>`).join(''); [...$('bar').children].forEach((b, i) => b.onclick = () => goStep(i - 1)); goStep(-1); }
-function goStep(i) { const n = kit.steps.length; st = Math.max(-1, Math.min(n, i)); const fin = st === n;
-  $('ktitle').textContent = st < 0 ? kit.name : fin ? 'Готово!' : `Шаг ${st + 1} из ${n}`;
-  $('ktext').textContent = st < 0 ? kit.what || 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0];
-  $('kwarn').textContent = (st < 0 || fin) && kit.warn ? kit.warn : ''; $('kparts').innerHTML = st < 0 ? count(kit.steps.flatMap(s => s[1].split(' '))) : fin ? '' : count(kit.steps[st][1].split(' '));
+  if (viewer) { viewer.xray = undefined; viewer.load(k); } else $('view').style.background = `url(${img(k)}) center/contain no-repeat`; $('xray').setAttribute('aria-pressed', !!k.see); $('back').href = k.mech ? '#mech' : '#kits'; $('xray').hidden = ![...k.steps].some(s => s[1].includes('post'));
+  $('bar').innerHTML = Array.from({ length: k.steps.length + 2 }, () => '<button></button>').join(''); kitLabels(k); [...$('bar').children].forEach((b, i) => b.onclick = () => goStep(i - 1)); goStep(-1); }
+function goStep(i, same) { const n = kit.steps.length; st = Math.max(-1, Math.min(n, i)); const fin = st === n;
+  $('ktitle').textContent = st < 0 ? t(kit.name) : fin ? t('Готово!') : t('Шаг {a} из {b}', { a: st + 1, b: n });
+  $('ktext').textContent = t(st < 0 ? kit.what || 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0]);
+  $('kwarn').textContent = (st < 0 || fin) && kit.warn ? t(kit.warn) : ''; $('kparts').innerHTML = st < 0 ? count(kit.steps.flatMap(s => s[1].split(' '))) : fin ? '' : count(kit.steps[st][1].split(' '));
   const sh = SHORTS.find(q => q.kit === kit.n); const rel = kit.mech ? KIT.filter(q => kit.kits.includes(q.n)) : MECH.filter(q => q.kits.includes(kit.n));
-  const links = rel.length ? `<div><h3>${kit.mech ? 'Где пригодится' : 'Как это работает'}</h3><p class="links">${rel.map(q => `<a class="btn" href="${href(q)}">${q.name}</a>`).join('')}</p></div>` : '';
-  $('kidea').innerHTML = kit.mech ? (kit.rule && (st < 0 || fin) ? ruleHtml(kit.rule) : '') + (fin ? links : '') : fin ? `<div><h3>Придумай своё</h3>${kit.idea}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">Мультик: ${sh.name.toLowerCase()}</a>` : ''}${links}` : '';
+  const links = rel.length ? `<div><h3>${t(kit.mech ? 'Где пригодится' : 'Как это работает')}</h3><p class="links">${rel.map(q => `<a class="btn" href="${href(q)}">${t(q.name)}</a>`).join('')}</p></div>` : '';
+  $('kidea').innerHTML = kit.mech ? (kit.rule && (st < 0 || fin) ? ruleHtml(kit.rule) : '') + (fin ? links : '') : fin ? `<div><h3>${t('Придумай своё')}</h3>${t(kit.idea)}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">${t('Мультик')}: ${t(sh.name).toLowerCase()}</a>` : ''}${links}` : '';
   [...$('bar').children].forEach((b, j) => { b.classList.toggle('on', j <= st + 1); j === st + 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
   document.querySelector('.scroller footer').hidden = !fin;
-  $('prev').disabled = st < 0; $('next').textContent = st < 0 ? 'Начать' : fin ? kit.mech ? 'К механизмам' : 'К моделям' : 'Дальше';
+  $('prev').disabled = st < 0; $('next').textContent = t(st < 0 ? 'Начать' : fin ? kit.mech ? 'К механизмам' : 'К моделям' : 'Дальше');
+  if (same) { say($('ktext').textContent); return; } // сменился только язык
   if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say($('ktext').textContent); }
 $('prev').onclick = () => goStep(st - 1); $('next').onclick = () => st === kit.steps.length ? location.hash = kit.mech ? '#mech' : '#kits' : goStep(st + 1);
 $('xray').onclick = () => { if (!viewer) return; const v = !(viewer.xray ?? !!kit.see); viewer.xray = v; $('xray').setAttribute('aria-pressed', v); };
 $('voice2').innerHTML = IC.off; $('voice2').onclick = () => setSound(!sound);
 function speakNow() { if (view === 'kit') say($('ktext').textContent); }
+
+// ---- язык. data-t: переводится содержимое, data-label: подпись для чтения вслух. Русский текст в разметке служит ключом
+function draw() { document.documentElement.lang = LANG; $('lang').value = LANG; $('langcode').textContent = LANG.toUpperCase(); document.title = t('Мастерская Бобо');
+  document.querySelectorAll('[data-t]').forEach(e => { e.ru ??= e.innerHTML.trim().replace(/\u00a0/g, '&nbsp;'); e.innerHTML = t(e.ru); });
+  document.querySelectorAll('[data-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.label)));
+  if (kit) { kitLabels(kit); if (view === 'kit') goStep(st, true); } }
+$('lang').onchange = e => { setLang(e.target.value); if (sound && mute()) setSound(true); draw(); };
 
 // ---- вкладки по адресу
 let view = '';
@@ -104,5 +115,5 @@ async function fresh() { try { const r = await fetch('version.txt?t=' + Date.now
 fresh(); addEventListener('pageshow', e => { if (e.persisted && view !== 'kit') fresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view !== 'kit') fresh(); if (document.hidden) { hush(); if (S[act]) S[act].v.pause(); } });
 function loop(now) { if (view === 'kit' && viewer) viewer.tick(now); requestAnimationFrame(loop); }
-route(); requestAnimationFrame(loop);
+draw(); route(); requestAnimationFrame(loop);
 }

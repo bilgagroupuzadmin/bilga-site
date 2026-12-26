@@ -120,12 +120,12 @@ const wheel = (z, ro, rr, x, y, turn, cls) => { const p = [], w = 2 * Math.PI / 
 const big = (x, y, a) => wheel(16, 41.2, 31, x, y, a, 'dark'), small = (x, y, a) => wheel(8, 24.6, 14.6, x, y, a, 'light');
 const plate = (body) => { let s = '<rect x="-52" y="-52" width="168" height="148" rx="14" class="plate"/>'; for (let i = -1; i < 3; i++) for (let j = -1; j < 3; j++) s += (i < 2 && j < 2 ? `<circle cx="${i * 40 + 20}" cy="${j * 40 + 20}" r="7" class="round-hole"/>` : '') + `<rect x="${i * 40 - 7}" y="${j * 40 - 7}" width="14" height="14" rx="1.5" class="hole"/>`; return `<svg viewBox="-54 -54 172 152">${s}${body}</svg>`; };
 const beam = (hole) => `<svg viewBox="-50 -40 180 120"><path d="M-10 -8a28 28 0 000 56H90a28 28 0 000-56z" class="dark"/>${hole}</svg>`;
-const D = Math.PI / 4, card = (ok, svg, txt) => `<li class="${ok ? 'yes' : 'no'}">${svg}<b>${ok === 2 ? '' : `<svg viewBox="0 0 24 24" role="img" aria-label="${ok ? 'Так' : 'Не так'}"><path d="${ok ? 'M5 12.5l5 5L19.5 7' : 'M6 6l12 12M18 6L6 18'}"/></svg>`}${txt}</b></li>`;
+const D = Math.PI / 4, card = (ok, svg, txt) => `<li class="${ok ? 'yes' : 'no'}">${svg}<b>${ok === 2 ? '' : `<svg viewBox="0 0 24 24" role="img" aria-label="${t(ok ? 'Так' : 'Не так')}"><path d="${ok ? 'M5 12.5l5 5L19.5 7' : 'M6 6l12 12M18 6L6 18'}"/></svg>`}${t(txt)}</b></li>`;
 window.RULES = {
   big: ['В какие отверстия ставить', [[1, plate(big(0, 0, 0) + small(40, 40, D + Math.PI / 8)), 'По диагонали'], [0, plate(big(0, 0, 0) + small(40, 0, 0)), 'Рядом'], [0, plate(big(0, 0, 0) + small(80, 0, 0)), 'Через одно']]],
   small: ['В какие отверстия ставить', [[1, plate(small(0, 0, 0) + small(40, 0, Math.PI / 8)), 'Рядом'], [0, plate(small(0, 0, 0) + small(40, 40, 0)), 'По диагонали']]],
   holes: ['Смотри на отверстие', [[2, beam('<g transform="translate(40 20) scale(2.2)"><path d="M' + [0, 1, 2, 3, 4, 5].map(i => pt(9, i * D * 4 / 3)).join('L') + 'z" class="hole"/><path d="M' + [0, 1, 2, 3, 4, 5].map(i => pt(7.6, i * D * 4 / 3)).join('L') + 'z" class="light"/></g>'), 'Держит крепко'],
     [2, beam('<g transform="translate(40 20) scale(2.2)"><circle r="9.4" class="hole"/><path d="M' + [0, 1, 2, 3, 4, 5].map(i => pt(7.6, i * D * 4 / 3 + .3)).join('L') + 'z" class="light"/></g>'), 'Крутится свободно']]]
 };
-window.ruleHtml = (k) => `<div class="rule"><h3>${RULES[k][0]}</h3><ul style="--n:${RULES[k][1].length}">${RULES[k][1].map(c => card(...c)).join('')}</ul></div>`;
+window.ruleHtml = (k) => `<div class="rule"><h3>${t(RULES[k][0])}</h3><ul style="--n:${RULES[k][1].length}">${RULES[k][1].map(c => card(...c)).join('')}</ul></div>`;
 }
