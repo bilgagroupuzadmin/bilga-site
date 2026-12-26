@@ -38,7 +38,7 @@ BILGA, на главную | BILGA, home | BILGA, boş sahifa
 Где пригодится | Where to use it | Qayerda kerak böladi
 Как это работает | How it works | Bu qanday işlaydi
 Придумай своё | Your own idea | Özing öylab top
-На этом устройстве нет русского голоса. Читайте вслух сами. | This device has no English voice. Please read aloud yourself. | Bu qurilmada özbekça ovoz yöq. Matnni özingiz öqib bering.
+На этом устройстве нет русского голоса. Читайте вслух сами. | This device has no English voice. Please read aloud yourself. | Bu qurilmada ovoz yöq. Matnni özingiz öqib bering.
 Видео не загрузилось. Проверьте интернет и обновите страницу. | The video did not load. Check the internet and refresh the page. | Video yuklanmadi. Internetni tekşiring va sahifani yangilang.
 <b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы. | <b>Build together with an adult.</b> Not for children under 3: broken parts may leave small pieces. Check the parts for cracks before play. Never put the cord or belt around the neck or fingers. | <b>Kattalar bilan birga yasang.</b> 3 yoşgaça bölgan bolalar uçun emas: detal sinsa, mayda bölaklar çiqişi mumkin. Öyindan oldin detallarda yoriq yöqligini tekşiring. Ip va tasmani böyinga va barmoqlarga öramang.
 ООО «BILGA GROUP», Ташкент. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz | BILGA GROUP LLC, Tashkent. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz | «BILGA GROUP» MÇJ, Toşkent. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz
@@ -308,4 +308,6 @@ let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) {}
 window.LANG = ok(new URLSearchParams(location.search).get('lang')) || ok(saved) || (/^uz/i.test(navigator.language || '') ? 'uz' : 'ru');
 window.setLang = (l) => { window.LANG = l; try { localStorage.setItem('lang', l); } catch (e) {} };
 window.t = (s, v) => { let r = LANG === 'ru' ? s : D[s] && D[s][LANG]; if (!r) { console.error('нет перевода', LANG, s); r = s; } return v ? r.replace(/\{(\w)\}/g, (_, k) => v[k]) : r; };
+// номер записи для фразы (FNV-1a, 8 знаков)
+window.phraseId = (s) => { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) h = Math.imul(h ^ b, 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); };
 }

@@ -3,16 +3,22 @@ const $ = (id) => document.getElementById(id), still = matchMedia('(prefers-redu
 const IC = { play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>', on: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9a4.5 4.5 0 010 6M18.8 6a8.5 8.5 0 010 12"/></svg>',
   off: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>', down: '<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>', again: '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1M19 3.5v4h-4"/></svg>' };
 
-// ---- озвучка голосом телефона
-let sound = false, saying = false;
+// ---- озвучка: готовая запись golos/язык/номер.mp3, а если её нет, голос телефона.
+// Номер считается из русского текста: изменили текст, старая запись сама перестаёт играть.
+let sound = false;
 const synth = window.speechSynthesis;
-const VOICE = { ru: 'ru-RU', en: 'en-US', uz: 'uz-UZ' };
-const voice = () => { const l = synth ? synth.getVoices().filter(v => v.lang.slice(0, 2).toLowerCase() === LANG) : []; return l.find(v => v.lang.replace('_', '-') === VOICE[LANG]) || l[0]; };
+const VOICE = { ru: 'ru-RU', en: 'en-US' };
+const spoken = () => LANG === 'uz' ? 'ru' : LANG; // узбекской озвучки пока нет, шаги звучат по-русски
+const voice = () => { const l = synth ? synth.getVoices().filter(v => v.lang.slice(0, 2).toLowerCase() === spoken()) : []; return l.find(v => v.lang.replace('_', '-') === VOICE[spoken()]) || l[0]; };
 const mute = () => !synth || synth.getVoices().length > 0 && !voice(); // нет голоса для этого языка
 if (synth) try { synth.getVoices(); } catch (e) {}
-function hush() { saying = false; if (synth) synth.cancel(); }
-function say(txt) { hush(); if (!sound || mute()) return; const u = new SpeechSynthesisUtterance(txt); const v = voice(); u.lang = v ? v.lang : VOICE[LANG]; if (v) u.voice = v; u.rate = .95; u.pitch = 1.15; saying = true; const done = () => { if (cur === u) saying = false; }; u.onend = u.onerror = done; const cur = say.u = u; synth.speak(u); }
-function setSound(v) { if (v && mute()) { toast(t('На этом устройстве нет русского голоса. Читайте вслух сами.')); v = false; }
+const rec = (s) => { const id = phraseId(s), l = [LANG, spoken()].find(l => ((window.GOLOS || {})[l] || []).includes(id)); return l ? `golos/${l}/${id}.mp3` : ''; };
+const player = new Audio(); let phrase = '';
+function hush() { player.pause(); if (synth) synth.cancel(); }
+function say(s) { hush(); phrase = s; if (!sound) return; const f = rec(s); if (!f) { phone(s); return; }
+  player.onerror = () => { if (phrase === s && sound) phone(s); }; player.src = f; const p = player.play(); if (p) p.catch(() => {}); }
+function phone(s) { if (mute()) return; const txt = spoken() === 'ru' ? s : t(s), u = new SpeechSynthesisUtterance(txt); const v = voice(); u.lang = v ? v.lang : VOICE[spoken()]; if (v) u.voice = v; u.rate = .95; u.pitch = 1.15; phone.u = u; synth.speak(u); }
+function setSound(v) { if (v && !rec(phrase) && mute()) { toast(t('На этом устройстве нет русского голоса. Читайте вслух сами.')); v = false; }
   sound = v; $('voice2').innerHTML = v ? IC.on : IC.off; $('voice2').setAttribute('aria-pressed', v); if (!v) hush(); else speakNow(); }
 let tt; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(tt); tt = setTimeout(() => $('toast').className = '', 3500); }
 
@@ -80,7 +86,7 @@ function openKit(k) { kit = k; if (!viewer && viewer !== false) try { viewer = n
   $('bar').innerHTML = Array.from({ length: k.steps.length + 2 }, () => '<button></button>').join(''); kitLabels(k); [...$('bar').children].forEach((b, i) => b.onclick = () => goStep(i - 1)); goStep(-1); }
 function goStep(i, same) { const n = kit.steps.length; st = Math.max(-1, Math.min(n, i)); const fin = st === n;
   $('ktitle').textContent = st < 0 ? t(kit.name) : fin ? t('Готово!') : t('Шаг {a} из {b}', { a: st + 1, b: n });
-  $('ktext').textContent = t(st < 0 ? kit.what || 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0]);
+  const line = st < 0 ? kit.what || 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0]; $('ktext').textContent = t(line);
   $('kwarn').textContent = (st < 0 || fin) && kit.warn ? t(kit.warn) : ''; $('kparts').innerHTML = st < 0 ? count(kit.steps.flatMap(s => s[1].split(' '))) : fin ? '' : count(kit.steps[st][1].split(' '));
   const sh = SHORTS.find(q => q.kit === kit.n); const rel = kit.mech ? KIT.filter(q => kit.kits.includes(q.n)) : MECH.filter(q => q.kits.includes(kit.n));
   const links = rel.length ? `<div><h3>${t(kit.mech ? 'Где пригодится' : 'Как это работает')}</h3><p class="links">${rel.map(q => `<a class="btn" href="${href(q)}">${t(q.name)}</a>`).join('')}</p></div>` : '';
@@ -88,19 +94,19 @@ function goStep(i, same) { const n = kit.steps.length; st = Math.max(-1, Math.mi
   [...$('bar').children].forEach((b, j) => { b.classList.toggle('on', j <= st + 1); j === st + 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
   document.querySelector('.scroller footer').hidden = !fin;
   $('prev').disabled = st < 0; $('next').textContent = t(st < 0 ? 'Начать' : fin ? kit.mech ? 'К механизмам' : 'К моделям' : 'Дальше');
-  if (same) { say($('ktext').textContent); return; } // сменился только язык
-  if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say($('ktext').textContent); }
+  if (same) { say(line); return; } // сменился только язык
+  if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say(line); }
 $('prev').onclick = () => goStep(st - 1); $('next').onclick = () => st === kit.steps.length ? location.hash = kit.mech ? '#mech' : '#kits' : goStep(st + 1);
 $('xray').onclick = () => { if (!viewer) return; const v = !(viewer.xray ?? !!kit.see); viewer.xray = v; $('xray').setAttribute('aria-pressed', v); };
 $('voice2').innerHTML = IC.off; $('voice2').onclick = () => setSound(!sound);
-function speakNow() { if (view === 'kit') say($('ktext').textContent); }
+function speakNow() { if (view === 'kit') say(phrase); }
 
 // ---- язык. data-t: переводится содержимое, data-label: подпись для чтения вслух. Русский текст в разметке служит ключом
 function draw() { document.documentElement.lang = LANG; $('lang').value = LANG; $('langcode').textContent = LANG.toUpperCase(); document.title = t('Мастерская Бобо');
   document.querySelectorAll('[data-t]').forEach(e => { e.ru ??= e.innerHTML.trim().replace(/\u00a0/g, '&nbsp;'); e.innerHTML = t(e.ru); });
   document.querySelectorAll('[data-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.label)));
   if (kit) { kitLabels(kit); if (view === 'kit') goStep(st, true); } }
-$('lang').onchange = e => { setLang(e.target.value); if (sound && mute()) setSound(true); draw(); S.forEach(o => o.lang()); };
+$('lang').onchange = e => { setLang(e.target.value); if (sound && !rec(phrase) && mute()) setSound(true); draw(); S.forEach(o => o.lang()); };
 
 // ---- вкладки по адресу
 let view = '';
