@@ -16,20 +16,23 @@ let tt; function toast(s) { $('toast').textContent = s; $('toast').className = '
 
 // ---- видео
 const feed = $('feed');
-feed.innerHTML = SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" aria-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
+feed.innerHTML = '<div id="track">' + SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" aria-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
  <button class="play" aria-label="Смотреть: ${q.name}">${IC.play}</button>
- <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}">${q.go}</a><button class="again">${IC.again}Ещё раз</button>${i < SHORTS.length - 1 ? `<button class="down">${IC.down}Дальше</button>` : ''}</div></section>`).join('') + '<section class="last" aria-label="О наборе"></section>';
-for (const el of [feed.lastElementChild, $('mech'), $('kits'), document.querySelector('.scroller')]) el.append($('foot').content.cloneNode(true));
+ <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}">${q.go}</a><button class="again">${IC.again}Ещё раз</button>${i < SHORTS.length - 1 ? `<button class="down">${IC.down}Дальше</button>` : ''}</div></section>`).join('') + '</div>';
+const track = $('track');
+for (const el of [document.querySelector('#shorts aside'), $('mech'), $('kits'), document.querySelector('.scroller')]) el.append($('foot').content.cloneNode(true));
 $('topics').innerHTML = SHORTS.map(q => `<li><a href="#short-${q.slug}">${q.name}</a></li>`).join('');
-const S = SHORTS.map((q, i) => { const el = feed.children[i]; return { q, el, v: el.querySelector('video'), bar: el.querySelector('.prog b'), play: el.querySelector('.play'), end: el.querySelector('.end') }; });
+const S = SHORTS.map((q, i) => { const el = track.children[i]; return { q, el, v: el.querySelector('video'), bar: el.querySelector('.prog b'), play: el.querySelector('.play'), end: el.querySelector('.end') }; });
 let act = -1;
-function step(d) { const el = feed.children[act + d]; if (el) el.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }
 function start(o) { const p = o.v.play(); if (p) p.catch(() => { o.play.hidden = !o.v.paused; }); } // со звуком браузер пускает только после касания: тогда остаётся большая кнопка
 function restart(o) { o.v.currentTime = 0; o.end.hidden = true; start(o); }
 function toggle(o) { if (o.v.ended) restart(o); else if (o.v.paused) start(o); else o.v.pause(); }
-function activate(i) { if (i === act) return; if (S[act]) S[act].v.pause(); act = i; document.querySelectorAll('#topics a').forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
-  if (!S[i]) return; // концовка после последнего ролика
-  if (S[i].v.ended) S[i].v.currentTime = 0; if (!still) start(S[i]); if (view === 'shorts') history.replaceState(null, '', '#short-' + S[i].q.slug); }
+function place(dy, slow) { track.style.transition = slow && !still ? 'transform .32s cubic-bezier(.2,.8,.3,1)' : 'none'; track.style.transform = `translateY(calc(${-100 * act}% + ${dy}px))`; }
+function activate(i, slow) { const same = i === act; if (!same && S[act]) S[act].v.pause(); act = i; place(0, slow); if (same) return;
+  S.forEach((o, k) => { o.el.inert = k !== i; if (k === i + 1) o.v.preload = 'auto'; });
+  document.querySelectorAll('#topics a').forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  if (S[i].v.ended) S[i].v.currentTime = 0; if (!still) start(S[i]); history.replaceState(null, '', '#short-' + S[i].q.slug); }
+function step(d) { activate(Math.max(0, Math.min(S.length - 1, act + d)), true); }
 S.forEach(o => { const v = o.v; let retry = false;
   v.onclick = o.play.onclick = () => toggle(o); o.el.querySelector('.again').onclick = () => restart(o); const dn = o.el.querySelector('.down'); if (dn) dn.onclick = () => step(1);
   v.onplay = () => { o.play.hidden = true; }; v.onpause = () => { o.play.hidden = v.ended || !o.end.hidden; };
@@ -37,12 +40,27 @@ S.forEach(o => { const v = o.v; let retry = false;
   v.ontimeupdate = v.onseeked = () => { const d = v.duration; if (!d) return; o.bar.style.width = v.currentTime / d * 100 + '%'; o.end.hidden = v.currentTime < d - o.q.goAt; o.play.hidden = !v.paused || !o.end.hidden; };
   v.onerror = async () => { if (retry) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); return; } retry = true; // если сервер не отдаёт видео частями (нужно iPhone), скачать целиком
     try { const r = await fetch(o.q.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); } }; });
-let near = 0; const onScroll = () => { if (view !== 'shorts' || !feed.clientHeight) return; const i = Math.max(0, Math.min(S.length, Math.round(feed.scrollTop / feed.clientHeight))); clearTimeout(near); near = setTimeout(() => activate(i), 90); };
-feed.addEventListener('scroll', onScroll, { passive: true });
+// листание своё, а не прокруткой браузера: одно движение всегда даёт ровно один ролик
+let drag = null, moved = false;
+feed.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; drag = { y: e.clientY, x: e.clientX, t: e.timeStamp, on: false }; moved = false; });
+feed.addEventListener('pointermove', e => { if (!drag || !e.isPrimary) return; const dy = e.clientY - drag.y;
+  if (!drag.on) { if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(e.clientX - drag.x)) return; drag.on = moved = true; feed.setPointerCapture(e.pointerId); }
+  const edge = dy > 0 && act === 0 || dy < 0 && act === S.length - 1; place(edge ? dy * .25 : dy, false); });
+const drop = (e, ok) => { if (!drag || !e.isPrimary) return; const q = drag, dy = e.clientY - q.y; drag = null; if (!q.on) return;
+  const fast = Math.abs(dy) / Math.max(1, e.timeStamp - q.t) > .3; if (ok && (Math.abs(dy) > feed.clientHeight * .18 || fast && Math.abs(dy) > 24)) step(dy < 0 ? 1 : -1); else place(0, true); };
+feed.addEventListener('pointerup', e => drop(e, true)); feed.addEventListener('pointercancel', e => drop(e, false));
+feed.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true); // после свайпа не ставить видео на паузу
+feed.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+feed.addEventListener('scroll', () => { feed.scrollTop = 0; });
+let sum = 0, last = 0, lastD = 0, stepped = 0;
+$('shorts').addEventListener('wheel', e => { if (e.ctrlKey || !e.deltaY) return; const side = e.target.closest('aside'); if (side && side.scrollHeight > side.clientHeight + 1) return; e.preventDefault();
+  const d = e.deltaY * (e.deltaMode ? 32 : 1), t = e.timeStamp, a = Math.abs(d), pause = t - last > 140; last = t;
+  const again = pause || a > lastD * 1.6 + 6; lastD = a; if (pause || Math.sign(d) !== Math.sign(sum)) sum = 0;
+  if (t - stepped < 450 || stepped && !again && sum === 0 && t - stepped < 2500) return; // хвост инерции тачпада
+  sum += d; if (Math.abs(sum) >= 30) { stepped = t; sum = 0; step(d > 0 ? 1 : -1); } }, { passive: false });
 addEventListener('keydown', e => { if (view === 'kit') { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); }
   if (view === 'shorts' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
   if (view === 'shorts' && e.key === ' ' && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); if (S[act]) toggle(S[act]); } });
-new ResizeObserver(() => { if (view === 'shorts' && act >= 0) feed.scrollTop = act * feed.clientHeight; }).observe(feed);
 
 // ---- инструкции
 const pic = (k) => k === 'cord' ? '<svg viewBox="0 0 46 46" style="stroke:#0A0A29"><path d="M8 32c6-22 12 12 18-6s8-10 12-14"/></svg>' : `<img src="img/${k}.webp" alt="" width="46" height="46">`;
@@ -76,9 +94,15 @@ let view = '';
 function route() { const h = location.hash.slice(1), k = [...KIT, ...MECH].find(q => '#' + h === href(q)), i = SHORTS.findIndex(q => h === 'short-' + q.slug); hush();
   view = k ? 'kit' : h === 'kits' || h === 'mech' ? h : 'shorts'; const tab = k ? k.mech ? 'mech' : 'kits' : view; for (const v of ['shorts', 'mech', 'kits', 'kit']) $(v).hidden = v !== view;
   for (const [t, on] of ['shorts', 'mech', 'kits'].map(v => ['tab-' + v, v === tab])) on ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
-  if (k) openKit(k); if (view === 'shorts') { const j = i >= 0 ? i : Math.max(0, act); if (S[act]) S[act].v.pause(); act = -1; feed.scrollTop = j * feed.clientHeight; activate(j); } else if (S[act]) S[act].v.pause(); }
+  if (k) openKit(k); if (view === 'shorts') { const j = i >= 0 ? i : Math.max(0, act); if (S[act]) S[act].v.pause(); act = -1; activate(j); } else if (S[act]) S[act].v.pause(); }
 addEventListener('hashchange', route);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (S[act]) S[act].v.pause(); } });
+// GitHub разрешает телефону 10 минут держать старую страницу. Сверяем номер версии и, если вышла новая, открываем её.
+const VER = new URL(document.querySelector('script[src*="app.js"]').src).searchParams.get('v');
+const url = new URL(location.href); if (url.searchParams.has('r')) { sessionStorage.setItem('r', url.searchParams.get('r')); url.searchParams.delete('r'); history.replaceState(null, '', url); }
+async function fresh() { try { const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }), v = (await r.text()).trim(); if (!r.ok || !/^\d+$/.test(v) || +v <= +VER || sessionStorage.getItem('r') === v) return;
+  const u = new URL(location.href); u.searchParams.set('r', v); location.replace(u); } catch (e) {} }
+fresh(); addEventListener('pageshow', e => { if (e.persisted && view !== 'kit') fresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view !== 'kit') fresh(); if (document.hidden) { hush(); if (S[act]) S[act].v.pause(); } });
 function loop(now) { if (view === 'kit' && viewer) viewer.tick(now); requestAnimationFrame(loop); }
 route(); requestAnimationFrame(loop);
 }
