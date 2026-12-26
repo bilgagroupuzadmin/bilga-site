@@ -1,0 +1,107 @@
+/* цвета и шрифт из брендбука BILGA */
+:root{color-scheme:dark;--navy:#0A0A29;--go:#51D9FC;--bg:var(--navy);--ink:#fff;--card:#fff;--soft:#205765}
+.grid a{--ink:var(--navy);--soft:#F2F2F2;color:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 17px/1.45 Arimo,Arial,sans-serif;overflow:hidden}
+h1,h2,h3,.logo,nav a,button,.btn{font-family:Arimo,Arial,sans-serif}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.08;font-weight:700;margin:0;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;font-weight:700;margin:0}
+p{margin:0}ul{list-style:none;margin:0;padding:0}a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button,.btn{font-size:15px;font-weight:700;min-height:48px;padding:0 18px;border:0;border-radius:16px;background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;line-height:1.15;text-align:center;touch-action:manipulation}
+button:active,.btn:active{transform:translateY(2px)}
+.go{background:var(--go);color:var(--navy)}
+.round{width:48px;padding:0;flex:none}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;background:var(--navy);color:#fff;border-bottom:1px solid #205765}
+.logo{flex:none;display:block;padding:10px 12px 10px 0}.logo img{display:block;height:28px;width:auto}
+nav{display:flex;gap:4px}
+nav a{font-size:14px;font-weight:700;text-decoration:none;min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:14px}
+nav a[aria-current]{background:var(--go);color:var(--navy)}
+main{flex:1;min-height:0}
+
+/* шортс */
+#shorts{display:grid;grid-template-columns:minmax(0,1fr)}
+#shorts aside{display:none}
+#feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;outline-offset:-3px}
+#feed::-webkit-scrollbar{display:none}
+.short{container-type:size;background:var(--navy);position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.short video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;cursor:pointer}
+@container (min-aspect-ratio:16/25) or (max-aspect-ratio:1/2){.short video{object-fit:contain}}
+.prog{position:absolute;top:10px;left:14px;right:14px;display:flex;gap:5px;pointer-events:none}
+.prog i{flex:1;height:6px;border-radius:3px;background:rgba(10,10,41,.28);overflow:hidden}
+.prog b{display:block;height:100%;width:0;background:#fff;border-radius:3px}
+.play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:84px;height:84px;border-radius:50%;background:#fff;color:var(--navy);padding:0 0 0 6px}
+.play svg{width:40px;height:40px;fill:currentColor}
+.end{position:absolute;left:0;right:0;bottom:7%;margin:0 auto;width:min(360px,100% - 32px);display:grid;gap:10px;animation:rise .35s ease-out}
+.end .go{min-height:64px;font-size:20px;border-radius:20px}
+@container (max-height:520px){.end{grid-template-columns:1fr auto;bottom:4%}.end .go{min-height:52px;font-size:17px}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@media(min-width:900px){
+ #shorts{grid-template-columns:minmax(0,1fr) min(480px,calc((100dvh - 60px)*.62));gap:48px;max-width:1160px;width:100%;margin:0 auto;padding:0 24px}
+ #shorts aside{display:block;overflow-y:auto;padding:36px 4px}
+ #shorts aside p{margin:14px 0 22px;font-size:18px;max-width:34em}
+ #topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #topics a{background:#102B32;display:flex;align-items:center;min-height:56px;padding:8px 16px;border-radius:16px;text-decoration:none;font-weight:700}
+ #topics a[aria-current]{background:var(--go);color:var(--navy)}
+}
+
+/* список инструкций */
+#kits{overflow-y:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 36px}
+.lead{margin-top:12px;font-size:18px;max-width:36em}
+#levels h2{margin:30px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr));gap:12px}
+.grid a{background:#F2F2F2;border-radius:22px;padding:10px 14px 16px;text-decoration:none;display:flex;flex-direction:column;box-shadow:0 5px 0 rgba(10,10,41,.18);transition:transform .15s}
+.grid a:hover{transform:translateY(-3px)}
+.grid img{width:100%;height:auto;aspect-ratio:1;display:block}
+.grid b{font:700 16px/1.2 Arimo,Arial,sans-serif;margin-top:4px;overflow-wrap:anywhere}
+.grid span{font-size:14px;line-height:1.35;margin-top:6px;opacity:.85}
+@media(min-width:760px){.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}.grid b{font-size:15px}}
+footer{border-top:1px solid #205765;color:#fff;padding:26px max(16px,calc((100% - 1208px)/2));display:grid;gap:10px;font-size:15px}
+footer p{max-width:70ch}
+
+/* сборка */
+#kit{display:flex;flex-direction:column}
+.stage{background:#F2F2F2;color:var(--navy);position:relative;flex:1;min-height:180px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.back,#xray{position:absolute;top:10px;z-index:1;font:700 14px/1 Arimo,Arial,sans-serif;min-height:44px;border-radius:14px;background:var(--card);color:var(--navy);padding:0 14px 0 8px;display:flex;align-items:center;gap:4px;text-decoration:none}
+.back{left:12px}#xray{right:12px;padding:0 14px}
+#xray[aria-pressed=true]{background:var(--navy);color:#fff}
+#side{position:absolute;left:50%;bottom:10px;translate:-50% 0;background:var(--navy);color:#fff;border-radius:12px;padding:5px 12px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+#side.on{opacity:1}
+#nogl{position:absolute;inset:auto 16px 16px;text-align:center}
+.panel{background:var(--navy);border-radius:26px 26px 0 0;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:none;max-height:56%}
+.scroller{overflow-y:auto;flex:1;display:grid;grid-auto-rows:max-content;gap:10px;align-content:start}
+.bar{display:flex;gap:4px}
+.bar button{flex:1;min-height:0;height:24px;padding:0;background:none;border-radius:4px}
+.bar button::before{content:"";flex:1;height:7px;border-radius:4px;background:var(--soft)}
+.bar .on::before{background:var(--go)}
+#ktext{font-size:18px;line-height:1.4;min-height:2.8em}
+#kwarn{border:2px solid var(--go);color:#fff;font-weight:700;border-radius:12px;padding:8px 12px;font-size:15px}#kwarn:empty{display:none}
+#kparts{display:flex;flex-wrap:wrap;gap:6px}
+#kparts li{background:#F2F2F2;color:var(--navy);border-radius:14px;padding:4px 12px 4px 4px;display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2}
+#kparts img,#kparts svg{width:46px;height:46px;flex:none}
+#kparts b{font-size:16px}
+#kidea{display:grid;gap:10px}#kidea:empty{display:none}
+#kidea div{background:#102B32;border-radius:16px;padding:12px 14px}
+#kidea h3{margin:0 0 4px;font-size:15px}
+.steps{display:flex;gap:8px}.steps button:not(.round){flex:1}.steps .go{flex:1.6!important}
+button:disabled{opacity:.45;cursor:default}
+@media(min-width:760px){
+ #kit{flex-direction:row}
+ .panel{width:min(400px,42%);max-height:none;border-radius:28px 0 0 28px;padding:24px 22px;gap:18px}
+ #ktext{font-size:20px}h2{font-size:26px}
+}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--navy);color:#fff;border:2px solid #fff;border-radius:14px;padding:12px 16px;font-size:15px;width:max-content;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+h1{text-transform:uppercase}
+.motto{font-weight:700;font-size:26px;line-height:1.02}.motto i{color:var(--go);font-style:normal}
+#kits{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 240'%3E%3Cpath d='M80 80L160 0V80z' fill='%2351D9FC'/%3E%3Cpath d='M160 80L240 0H320L240 80z' fill='%23102B32'/%3E%3Cpath d='M160 0h80L160 80z' fill='%23205765'/%3E%3Cpath d='M0 160L80 80h80L80 160z' fill='%23102B32'/%3E%3Cpath d='M160 160L240 80V160z' fill='%2351D9FC'/%3E%3Cpath d='M240 160L320 80V160z' fill='%23205765'/%3E%3Cpath d='M80 160h80L80 240z' fill='%23ffffff'/%3E%3C/svg%3E") right 0 top 0/72px no-repeat local}
+@media(min-width:760px){#kits{background-size:260px}}
+.by{font-size:14px;color:#41AECA}

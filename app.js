@@ -1,0 +1,76 @@
+{
+const $ = (id) => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const IC = { play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>', on: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9a4.5 4.5 0 010 6M18.8 6a8.5 8.5 0 010 12"/></svg>',
+  off: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>', again: '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.2-5.1M19 3.5v4h-4"/></svg>' };
+
+// ---- озвучка голосом телефона
+let sound = false, saying = false;
+const synth = window.speechSynthesis;
+const voice = () => synth && synth.getVoices().find(v => /^ru/i.test(v.lang));
+if (synth) try { synth.getVoices(); } catch (e) {}
+function hush() { saying = false; if (synth) synth.cancel(); }
+function say(txt) { hush(); if (!sound || !synth) return; const u = new SpeechSynthesisUtterance(txt); u.lang = 'ru-RU'; const v = voice(); if (v) u.voice = v; u.rate = .95; u.pitch = 1.15; saying = true; const done = () => { if (cur === u) saying = false; }; u.onend = u.onerror = done; const cur = say.u = u; synth.speak(u); }
+function setSound(v) { if (v && !synth || v && synth.getVoices().length && !voice()) { toast('На этом устройстве нет русского голоса. Читайте вслух сами.'); return; }
+  sound = v; $('voice2').innerHTML = v ? IC.on : IC.off; $('voice2').setAttribute('aria-pressed', v); if (!v) hush(); else speakNow(); }
+let tt; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(tt); tt = setTimeout(() => $('toast').className = '', 3500); }
+
+// ---- видео
+const feed = $('feed');
+feed.innerHTML = SHORTS.map(q => `<section class="short" id="s-${q.slug}" aria-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
+ <button class="play" aria-label="Смотреть: ${q.name}">${IC.play}</button>
+ <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}">${q.go}</a><button class="again">${IC.again}Ещё раз</button></div></section>`).join('');
+$('topics').innerHTML = SHORTS.map(q => `<li><a href="#short-${q.slug}">${q.name}</a></li>`).join('');
+const S = SHORTS.map((q, i) => { const el = feed.children[i]; return { q, el, v: el.querySelector('video'), bar: el.querySelector('.prog b'), play: el.querySelector('.play'), end: el.querySelector('.end') }; });
+let act = -1;
+function start(o) { const p = o.v.play(); if (p) p.catch(() => { o.play.hidden = !o.v.paused; }); } // со звуком браузер пускает только после касания: тогда остаётся большая кнопка
+function restart(o) { o.v.currentTime = 0; o.end.hidden = true; start(o); }
+function toggle(o) { if (o.v.ended) restart(o); else if (o.v.paused) start(o); else o.v.pause(); }
+function activate(i) { if (i === act) return; if (S[act]) S[act].v.pause(); act = i; document.querySelectorAll('#topics a').forEach((a, k) => k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  if (S[i].v.ended) S[i].v.currentTime = 0; if (!still) start(S[i]); if (view === 'shorts') history.replaceState(null, '', '#short-' + S[i].q.slug); }
+S.forEach(o => { const v = o.v; let retry = false;
+  v.onclick = o.play.onclick = () => toggle(o); o.el.querySelector('.again').onclick = () => restart(o);
+  v.onplay = () => { o.play.hidden = true; }; v.onpause = () => { o.play.hidden = v.ended || !o.end.hidden; };
+  v.onended = () => { o.play.hidden = true; o.end.hidden = false; };
+  v.ontimeupdate = v.onseeked = () => { const d = v.duration; if (!d) return; o.bar.style.width = v.currentTime / d * 100 + '%'; o.end.hidden = v.currentTime < d - o.q.goAt; o.play.hidden = !v.paused || !o.end.hidden; };
+  v.onerror = async () => { if (retry) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); return; } retry = true; // если сервер не отдаёт видео частями (нужно iPhone), скачать целиком
+    try { const r = await fetch(o.q.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast('Видео не загрузилось. Проверьте интернет и обновите страницу.'); } }; });
+let near = 0; const onScroll = () => { if (view !== 'shorts' || !feed.clientHeight) return; const i = Math.max(0, Math.min(S.length - 1, Math.round(feed.scrollTop / feed.clientHeight))); clearTimeout(near); near = setTimeout(() => activate(i), 90); };
+feed.addEventListener('scroll', onScroll, { passive: true });
+addEventListener('keydown', e => { if (view === 'kit') { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); }
+  if (view === 'shorts' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const j = act + (e.key === 'ArrowDown' ? 1 : -1); if (S[j]) S[j].el.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); }
+  if (view === 'shorts' && e.key === ' ' && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); toggle(S[act]); } });
+new ResizeObserver(() => { if (view === 'shorts' && S[act]) feed.scrollTop = act * feed.clientHeight; }).observe(feed);
+
+// ---- инструкции
+const pic = (k) => k === 'cord' ? '<svg viewBox="0 0 46 46" style="stroke:#0A0A29"><path d="M8 32c6-22 12 12 18-6s8-10 12-14"/></svg>' : `<img src="img/${k}.webp" alt="" width="46" height="46">`;
+$('levels').innerHTML = LEVELS.map((l, i) => `<h2>${l}</h2><div class="grid">${KIT.filter(k => k.lvl === i).map(k => `<a href="#kit-${k.slug}"><img src="img/m${k.n}.webp" alt="" width="300" height="300" loading="lazy"><b>${k.name}</b><span>${k.learn}</span></a>`).join('')}</div>`).join('');
+let viewer = null, kit = null, st = -1;
+const kindOf = {}; for (const n in POSE) for (const [id, kind, len] of POSE[n]) kindOf[n + id] = kind === 'axle' ? 'axle' + len : kind;
+const count = (words) => { const m = new Map(); for (const w of words) { const id = w.replace(/[\^v<>]$/, ''), k = id === 'cord' || id === 'belt' ? id : kindOf[kit.n + id]; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([k, n]) => `<li>${pic(k)}<span>${PART[k][0]}</span>${n > 1 ? `<b>× ${n}</b>` : ''}</li>`).join(''); };
+function openKit(k) { kit = k; if (!viewer && viewer !== false) try { viewer = new Viewer($('view')); } catch (e) { viewer = false; $('nogl').hidden = false; $('view').style.cssText = 'object-fit:contain'; }
+  if (viewer) { viewer.xray = undefined; viewer.load(k); } else $('view').style.background = `url(img/m${k.n}.webp) center/contain no-repeat`; $('xray').setAttribute('aria-pressed', !!k.see); $('xray').hidden = ![...k.steps].some(s => s[1].includes('post'));
+  $('bar').innerHTML = Array.from({ length: k.steps.length + 2 }, (_, i) => `<button aria-label="${i ? i > k.steps.length ? 'Готово' : 'Шаг ' + i : 'Детали'}"></button>`).join(''); [...$('bar').children].forEach((b, i) => b.onclick = () => goStep(i - 1)); goStep(-1); }
+function goStep(i) { const n = kit.steps.length; st = Math.max(-1, Math.min(n, i)); const fin = st === n;
+  $('ktitle').textContent = st < 0 ? kit.name : fin ? 'Готово!' : `Шаг ${st + 1} из ${n}`;
+  $('ktext').textContent = st < 0 ? 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0];
+  $('kwarn').textContent = (st < 0 || fin) && kit.warn ? kit.warn : ''; $('kparts').innerHTML = st < 0 ? count(kit.steps.flatMap(s => s[1].split(' '))) : fin ? '' : count(kit.steps[st][1].split(' '));
+  const sh = SHORTS.find(q => q.kit === kit.n); $('kidea').innerHTML = fin ? `<div><h3>Придумай своё</h3>${kit.idea}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">Мультик: ${sh.name.toLowerCase()}</a>` : ''}` : '';
+  [...$('bar').children].forEach((b, j) => { b.classList.toggle('on', j <= st + 1); j === st + 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
+  $('prev').disabled = st < 0; $('next').textContent = st < 0 ? 'Начать' : fin ? 'К моделям' : 'Дальше';
+  if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say($('ktext').textContent); }
+$('prev').onclick = () => goStep(st - 1); $('next').onclick = () => st === kit.steps.length ? location.hash = '#kits' : goStep(st + 1);
+$('xray').onclick = () => { if (!viewer) return; const v = !(viewer.xray ?? !!kit.see); viewer.xray = v; $('xray').setAttribute('aria-pressed', v); };
+$('voice2').innerHTML = IC.off; $('voice2').onclick = () => setSound(!sound);
+function speakNow() { if (view === 'kit') say($('ktext').textContent); }
+
+// ---- вкладки по адресу
+let view = '';
+function route() { const h = location.hash.slice(1), k = KIT.find(q => h === 'kit-' + q.slug), i = SHORTS.findIndex(q => h === 'short-' + q.slug); hush();
+  view = k ? 'kit' : h === 'kits' ? 'kits' : 'shorts'; for (const v of ['shorts', 'kits', 'kit']) $(v).hidden = v !== view;
+  for (const [t, on] of [['tab-shorts', view === 'shorts'], ['tab-kits', view !== 'shorts']]) on ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
+  if (k) openKit(k); if (view === 'shorts') { const j = i >= 0 ? i : Math.max(0, act); if (S[act]) S[act].v.pause(); act = -1; feed.scrollTop = j * feed.clientHeight; activate(j); } else if (S[act]) S[act].v.pause(); }
+addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (S[act]) S[act].v.pause(); } });
+function loop(now) { if (view === 'kit' && viewer) viewer.tick(now); requestAnimationFrame(loop); }
+route(); requestAnimationFrame(loop);
+}

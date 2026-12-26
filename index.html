@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мастерская Бобо</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Мультики о механизмах и пошаговые 3D-инструкции к 15 моделям набора BILGA.">
+<meta name="theme-color" content="#0A0A29">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="#shorts" aria-label="BILGA, на главную"><img src="img/logo.png" alt="BILGA" width="720" height="248"></a>
+  <nav aria-label="Разделы">
+    <a href="#shorts" id="tab-shorts">Шортс</a>
+    <a href="#kits" id="tab-kits">Инструкции</a>
+  </nav>
+</header>
+
+<main id="shorts" hidden>
+  <aside>
+    <h1>Как всё крутится</h1>
+    <p>Посмотри мультик и собери такой же механизм из набора.</p>
+    <ul id="topics"></ul>
+  </aside>
+  <div id="feed" tabindex="0" aria-label="Мультики"></div>
+</main>
+
+<main id="kits" hidden>
+  <div class="wrap">
+    <h1>Что соберём?</h1>
+    <p class="lead">15 моделей из одной коробки. Выбери картинку и собирай по шагам. Модель можно крутить пальцем.</p>
+    <div id="levels"></div>
+  </div>
+  <footer>
+    <p class="motto">BUILD<br>THINK<br>SOLVE<i>.</i></p>
+    <p><b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы.</p>
+    <p>Пробная версия. Инструкции построены по 3D-модели набора, на напечатанных деталях их ещё не проверяли.</p>
+    <p>ООО «BILGA GROUP», Ташкент. +998 77 282 52 25. Instagram: bilga.uz</p>
+    <p class="by" lang="en">created by Akhmadkhon Latipov</p>
+  </footer>
+</main>
+
+<main id="kit" hidden>
+  <div class="stage">
+    <a class="back" href="#kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Все модели</a>
+    <button id="xray" aria-pressed="false">Сквозь стойки</button>
+    <canvas id="view" aria-label="3D-модель, её можно крутить"></canvas>
+    <span id="side">Вид сзади</span>
+    <p id="nogl" hidden>Этот браузер не показывает 3D. Собирайте по картинке и тексту.</p>
+  </div>
+  <section class="panel">
+    <div class="bar" id="bar"></div>
+    <div class="scroller">
+      <h2 id="ktitle"></h2>
+      <p id="ktext" aria-live="polite"></p>
+      <p id="kwarn"></p>
+      <ul id="kparts"></ul>
+      <div id="kidea"></div>
+    </div>
+    <div class="steps">
+      <button id="prev">Назад</button>
+      <button id="voice2" class="round" aria-pressed="false" aria-label="Озвучка"></button>
+      <button id="next" class="go">Дальше</button>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="three.min.js"></script>
+<script src="parts-data.js"></script>
+<script src="steps.js"></script>
+<script src="model.js"></script>
+<script src="shorts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
