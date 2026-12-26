@@ -43,31 +43,35 @@ new ResizeObserver(() => { if (view === 'shorts' && S[act]) feed.scrollTop = act
 
 // ---- инструкции
 const pic = (k) => k === 'cord' ? '<svg viewBox="0 0 46 46" style="stroke:#0A0A29"><path d="M8 32c6-22 12 12 18-6s8-10 12-14"/></svg>' : `<img src="img/${k}.webp" alt="" width="46" height="46">`;
-$('levels').innerHTML = LEVELS.map((l, i) => `<h2>${l}</h2><div class="grid">${KIT.filter(k => k.lvl === i).map(k => `<a href="#kit-${k.slug}"><img src="img/m${k.n}.webp" alt="" width="300" height="300" loading="lazy"><b>${k.name}</b><span>${k.learn}</span></a>`).join('')}</div>`).join('');
+const href = (k) => k.mech ? '#' + k.n : '#kit-' + k.slug, img = (k) => `img/${k.mech ? k.n : 'm' + k.n}.webp`;
+const cards = (box, levels, list) => $(box).innerHTML = levels.map((l, i) => `<h2>${l}</h2><div class="grid">${list.filter(k => k.lvl === i).map(k => `<a href="${href(k)}"><img src="${img(k)}" alt="" width="300" height="300" loading="lazy"><b>${k.name}</b><span>${k.learn}</span></a>`).join('')}</div>`).join('');
+cards('levels', LEVELS, KIT); cards('mlevels', MECH_LEVELS, MECH);
 let viewer = null, kit = null, st = -1;
 const kindOf = {}; for (const n in POSE) for (const [id, kind, len] of POSE[n]) kindOf[n + id] = kind === 'axle' ? 'axle' + len : kind;
 const count = (words) => { const m = new Map(); for (const w of words) { const id = w.replace(/[\^v<>]$/, ''), k = id === 'cord' || id === 'belt' ? id : kindOf[kit.n + id]; m.set(k, (m.get(k) || 0) + 1); } return [...m].map(([k, n]) => `<li>${pic(k)}<span>${PART[k][0]}</span>${n > 1 ? `<b>× ${n}</b>` : ''}</li>`).join(''); };
 function openKit(k) { kit = k; if (!viewer && viewer !== false) try { viewer = new Viewer($('view')); } catch (e) { viewer = false; $('nogl').hidden = false; $('view').style.cssText = 'object-fit:contain'; }
-  if (viewer) { viewer.xray = undefined; viewer.load(k); } else $('view').style.background = `url(img/m${k.n}.webp) center/contain no-repeat`; $('xray').setAttribute('aria-pressed', !!k.see); $('xray').hidden = ![...k.steps].some(s => s[1].includes('post'));
+  if (viewer) { viewer.xray = undefined; viewer.load(k); } else $('view').style.background = `url(${img(k)}) center/contain no-repeat`; $('xray').setAttribute('aria-pressed', !!k.see); $('back').href = k.mech ? '#mech' : '#kits'; $('back').lastElementChild.textContent = k.mech ? 'Все механизмы' : 'Все модели'; $('xray').hidden = ![...k.steps].some(s => s[1].includes('post'));
   $('bar').innerHTML = Array.from({ length: k.steps.length + 2 }, (_, i) => `<button aria-label="${i ? i > k.steps.length ? 'Готово' : 'Шаг ' + i : 'Детали'}"></button>`).join(''); [...$('bar').children].forEach((b, i) => b.onclick = () => goStep(i - 1)); goStep(-1); }
 function goStep(i) { const n = kit.steps.length; st = Math.max(-1, Math.min(n, i)); const fin = st === n;
   $('ktitle').textContent = st < 0 ? kit.name : fin ? 'Готово!' : `Шаг ${st + 1} из ${n}`;
-  $('ktext').textContent = st < 0 ? 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0];
+  $('ktext').textContent = st < 0 ? kit.what || 'Сначала найди все детали. Вот что получится.' : fin ? kit.play : kit.steps[st][0];
   $('kwarn').textContent = (st < 0 || fin) && kit.warn ? kit.warn : ''; $('kparts').innerHTML = st < 0 ? count(kit.steps.flatMap(s => s[1].split(' '))) : fin ? '' : count(kit.steps[st][1].split(' '));
-  const sh = SHORTS.find(q => q.kit === kit.n); $('kidea').innerHTML = fin ? `<div><h3>Придумай своё</h3>${kit.idea}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">Мультик: ${sh.name.toLowerCase()}</a>` : ''}` : '';
+  const sh = SHORTS.find(q => q.kit === kit.n); const rel = kit.mech ? KIT.filter(q => kit.kits.includes(q.n)) : MECH.filter(q => q.kits.includes(kit.n));
+  const links = rel.length ? `<div><h3>${kit.mech ? 'Где пригодится' : 'Как это работает'}</h3><p class="links">${rel.map(q => `<a class="btn" href="${href(q)}">${q.name}</a>`).join('')}</p></div>` : '';
+  $('kidea').innerHTML = kit.mech ? (kit.rule && (st < 0 || fin) ? ruleHtml(kit.rule) : '') + (fin ? links : '') : fin ? `<div><h3>Придумай своё</h3>${kit.idea}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">Мультик: ${sh.name.toLowerCase()}</a>` : ''}${links}` : '';
   [...$('bar').children].forEach((b, j) => { b.classList.toggle('on', j <= st + 1); j === st + 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
-  $('prev').disabled = st < 0; $('next').textContent = st < 0 ? 'Начать' : fin ? 'К моделям' : 'Дальше';
+  $('prev').disabled = st < 0; $('next').textContent = st < 0 ? 'Начать' : fin ? kit.mech ? 'К механизмам' : 'К моделям' : 'Дальше';
   if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say($('ktext').textContent); }
-$('prev').onclick = () => goStep(st - 1); $('next').onclick = () => st === kit.steps.length ? location.hash = '#kits' : goStep(st + 1);
+$('prev').onclick = () => goStep(st - 1); $('next').onclick = () => st === kit.steps.length ? location.hash = kit.mech ? '#mech' : '#kits' : goStep(st + 1);
 $('xray').onclick = () => { if (!viewer) return; const v = !(viewer.xray ?? !!kit.see); viewer.xray = v; $('xray').setAttribute('aria-pressed', v); };
 $('voice2').innerHTML = IC.off; $('voice2').onclick = () => setSound(!sound);
 function speakNow() { if (view === 'kit') say($('ktext').textContent); }
 
 // ---- вкладки по адресу
 let view = '';
-function route() { const h = location.hash.slice(1), k = KIT.find(q => h === 'kit-' + q.slug), i = SHORTS.findIndex(q => h === 'short-' + q.slug); hush();
-  view = k ? 'kit' : h === 'kits' ? 'kits' : 'shorts'; for (const v of ['shorts', 'kits', 'kit']) $(v).hidden = v !== view;
-  for (const [t, on] of [['tab-shorts', view === 'shorts'], ['tab-kits', view !== 'shorts']]) on ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
+function route() { const h = location.hash.slice(1), k = [...KIT, ...MECH].find(q => '#' + h === href(q)), i = SHORTS.findIndex(q => h === 'short-' + q.slug); hush();
+  view = k ? 'kit' : h === 'kits' || h === 'mech' ? h : 'shorts'; const tab = k ? k.mech ? 'mech' : 'kits' : view; for (const v of ['shorts', 'mech', 'kits', 'kit']) $(v).hidden = v !== view;
+  for (const [t, on] of ['shorts', 'mech', 'kits'].map(v => ['tab-' + v, v === tab])) on ? $(t).setAttribute('aria-current', 'page') : $(t).removeAttribute('aria-current');
   if (k) openKit(k); if (view === 'shorts') { const j = i >= 0 ? i : Math.max(0, act); if (S[act]) S[act].v.pause(); act = -1; feed.scrollTop = j * feed.clientHeight; activate(j); } else if (S[act]) S[act].v.pause(); }
 addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (S[act]) S[act].v.pause(); } });

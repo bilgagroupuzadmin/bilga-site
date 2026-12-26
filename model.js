@@ -150,7 +150,7 @@ class Viewer {
     const up = e => { pts.delete(e.pointerId); d = null; pinch = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   }
   load(kit) {
-    this.root.clear(); this.kit = kit; this.items = {}; const order = {}, sfx = {};
+    this.root.clear(); this.kit = kit; this.src = kit.src || kit.n; this.items = {}; const order = {}, sfx = {};
     kit.steps.forEach((s, i) => s[1].split(' ').forEach((w, j) => { const k = w.replace(/[\^v<>]$/, m => (sfx[w.slice(0, -1)] = m, '')); order[k] = [i, j]; }));
     const add = (id, o, M, dir) => { o.matrixAutoUpdate = false; this.items[id] = { o, M, dir, step: order[id] ? order[id][0] : 0, ord: order[id] ? order[id][1] : 0 }; this.root.add(o); };
     for (const [id, kind, len, o, z, x] of POSE[kit.n]) {
@@ -158,19 +158,19 @@ class Viewer {
       if (!dir) dir = kind === 'axle' || kind === 'pin' ? z.map(v => -v * 130) : kind === 'post' || kind === 'base' ? OFF['^'] : o[1] < 0 ? OFF['<'] : OFF['>'];
       add(id, partMesh(kind, len), M, dir); if (!order[id]) console.error('нет шага', kit.n, id);
     }
-    if (order.cord) { this.cord = rope(kit.n === 5 ? 1 : 2); add('cord', this.cord, new T.Matrix4(), [0, 0, 0]); } else this.cord = null;
+    if (order.cord) { this.cord = rope(this.src === 5 ? 1 : 2); add('cord', this.cord, new T.Matrix4(), [0, 0, 0]); } else this.cord = null;
     if (order.belt) add('belt', beltMesh(), new T.Matrix4(), [0, 0, 130]);
-    const wheels = kit.n === 4 || kit.n === 15; this.floor.position.y = wheels ? -44 : -24;
+    const wheels = this.src === 4 || this.src === 15; this.floor.position.y = wheels ? -44 : -24;
     // границы готовой сборки, чтобы камера не прыгала между шагами
     this.pose(0, false); this.root.updateMatrixWorld(true); const b = new T.Box3(); for (const k in this.items) { const it = this.items[k]; it.o.matrix.copy(it.M); it.o.updateMatrixWorld(true); it.o.children.forEach(m => { if (m.isMesh && k !== 'cord') b.expandByObject(m); }); }
     this.c = b.getCenter(new T.Vector3()); this.rad = b.getSize(new T.Vector3()).length() / 2; this.zoom = 1; this.go(0);
   }
   back(i) { const s = Object.values(this.items).filter(q => q.step === i), y = s.reduce((n, q) => n + q.dir[1], 0); return y > 60 && !s.some(q => q.dir[1] < 0); }
-  go(step) { this.step = step; this.t0 = null; const n = this.kit.steps.length; this.isBack = step < n && this.back(step); this.taz = this.isBack ? PI + .6 : -.6; this.tel = .36; }
+  go(step) { this.step = step; this.t0 = null; const n = this.kit.steps.length; this.isBack = step < n && this.back(step); this.taz = this.isBack ? PI + .6 : -.6; this.tel = this.kit.el || .36; }
   pose(t, play) {
-    const A = new Anim(); if (play) MOVE[this.kit.n](A, t); this.A = A; const sh = new T.Matrix4().makeTranslation(A.shift, 0, 0);
+    const A = new Anim(); if (play) (this.kit.move || MOVE[this.src])(A, t); this.A = A; const sh = new T.Matrix4().makeTranslation(A.shift, 0, 0);
     for (const k in this.items) { const it = this.items[k]; it.o.matrix.copy(it.M); if (A.m[k]) it.o.matrix.premultiply(A.m[k]); if (A.shift) it.o.matrix.premultiply(sh); }
-    if (this.cord) { const u = A.lift; this.cord.userData.set(this.kit.n === 5 ? [[-36, -20, 165], [-36, -20, 116 + u]] : [[14, -8, 140], [141, -11.2, 174], [150, -11.2, 87 + u]]); }
+    if (this.cord) { const u = A.lift; this.cord.userData.set(this.src === 5 ? [[-36, -20, 165], [-36, -20, 116 + u]] : [[14, -8, 140], [141, -11.2, 174], [150, -11.2, 87 + u]]); }
   }
   tick(now) {
     if (!this.kit) return; const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return;

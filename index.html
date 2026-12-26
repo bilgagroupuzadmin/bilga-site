@@ -13,13 +13,14 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=2">
 </head>
 <body>
 <header>
   <a class="logo" href="#shorts" aria-label="BILGA, на главную"><img src="img/logo.png" alt="BILGA" width="720" height="248"></a>
   <nav aria-label="Разделы">
     <a href="#shorts" id="tab-shorts">Шортс</a>
+    <a href="#mech" id="tab-mech">Механизмы</a>
     <a href="#kits" id="tab-kits">Инструкции</a>
   </nav>
 </header>
@@ -33,7 +34,16 @@
   <div id="feed" tabindex="0" aria-label="Мультики"></div>
 </main>
 
-<main id="kits" hidden>
+<main id="mech" class="list" hidden>
+  <div class="wrap">
+    <h1>Механизмы</h1>
+    <p class="lead">Как скреплять детали набора и что из этого выходит. Выбери картинку и крути модель пальцем.</p>
+    <div id="mlevels"></div>
+    <p class="note">Пробная версия. Соединения рассчитаны по 3D-модели, на напечатанных деталях проверены не все.</p>
+  </div>
+</main>
+
+<main id="kits" class="list" hidden>
   <div class="wrap">
     <h1>Что соберём?</h1>
     <p class="lead">15 моделей из одной коробки. Выбери картинку и собирай по шагам. Модель можно крутить пальцем.</p>
@@ -50,7 +60,7 @@
 
 <main id="kit" hidden>
   <div class="stage">
-    <a class="back" href="#kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Все модели</a>
+    <a class="back" id="back" href="#kits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Все модели</span></a>
     <button id="xray" aria-pressed="false">Сквозь стойки</button>
     <canvas id="view" aria-label="3D-модель, её можно крутить"></canvas>
     <span id="side">Вид сзади</span>
@@ -75,10 +85,11 @@
 <div id="toast" role="status"></div>
 
 <script src="three.min.js"></script>
-<script src="parts-data.js"></script>
-<script src="steps.js"></script>
-<script src="model.js"></script>
-<script src="shorts.js"></script>
-<script src="app.js"></script>
+<script src="parts-data.js?v=2"></script>
+<script src="steps.js?v=2"></script>
+<script src="mech.js?v=2"></script>
+<script src="model.js?v=2"></script>
+<script src="shorts.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
