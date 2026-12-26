@@ -18,7 +18,8 @@ let tt; function toast(s) { $('toast').textContent = s; $('toast').className = '
 
 // ---- видео
 const feed = $('feed');
-feed.innerHTML = '<div id="track">' + SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" data-label="${q.name}"><video src="${q.src}" poster="${q.poster}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
+const clip = (q, f) => (q.langs || []).includes(LANG) ? f.replace(/(\.\w+)$/, `-${LANG}$1`) : f; // файл ролика на выбранном языке
+feed.innerHTML = '<div id="track">' + SHORTS.map((q, i) => `<section class="short" id="s-${q.slug}" data-label="${q.name}"><video src="${clip(q, q.src)}" poster="${clip(q, q.poster)}" preload="metadata" playsinline></video><div class="prog"><i><b></b></i></div>
  <button class="play" data-label="Смотреть">${IC.play}</button>
  <div class="end" hidden><a class="btn go" href="#kit-${KIT[q.kit - 1].slug}" data-t>${q.go}</a><button class="again">${IC.again}<span data-t>Ещё раз</span></button>${i < SHORTS.length - 1 ? `<button class="down">${IC.down}<span data-t>Дальше</span></button>` : ''}</div></section>`).join('') + '</div>';
 const track = $('track');
@@ -36,12 +37,13 @@ function activate(i, slow) { const same = i === act; if (!same && S[act]) S[act]
   if (S[i].v.ended) S[i].v.currentTime = 0; if (!still) start(S[i]); history.replaceState(null, '', '#short-' + S[i].q.slug); }
 function step(d) { activate(Math.max(0, Math.min(S.length - 1, act + d)), true); }
 S.forEach(o => { const v = o.v; let retry = false;
+  o.lang = () => { const s = clip(o.q, o.q.src); if (s === o.src) return; const on = !v.paused; o.src = s; retry = false; v.poster = clip(o.q, o.q.poster); v.src = s; o.end.hidden = true; o.bar.style.width = 0; o.play.hidden = false; if (on) start(o); }; o.src = clip(o.q, o.q.src);
   v.onclick = o.play.onclick = () => toggle(o); o.el.querySelector('.again').onclick = () => restart(o); const dn = o.el.querySelector('.down'); if (dn) dn.onclick = () => step(1);
   v.onplay = () => { o.play.hidden = true; }; v.onpause = () => { o.play.hidden = v.ended || !o.end.hidden; };
   v.onended = () => { o.play.hidden = true; o.end.hidden = false; };
   v.ontimeupdate = v.onseeked = () => { const d = v.duration; if (!d) return; o.bar.style.width = v.currentTime / d * 100 + '%'; o.end.hidden = v.currentTime < d - o.q.goAt; o.play.hidden = !v.paused || !o.end.hidden; };
   v.onerror = async () => { if (retry) { toast(t('Видео не загрузилось. Проверьте интернет и обновите страницу.')); return; } retry = true; // если сервер не отдаёт видео частями (нужно iPhone), скачать целиком
-    try { const r = await fetch(o.q.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast(t('Видео не загрузилось. Проверьте интернет и обновите страницу.')); } }; });
+    try { const r = await fetch(o.src); if (!r.ok) throw 0; v.src = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' })); } catch (e) { toast(t('Видео не загрузилось. Проверьте интернет и обновите страницу.')); } }; });
 // листание своё, а не прокруткой браузера: одно движение всегда даёт ровно один ролик
 let drag = null, moved = false;
 feed.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; drag = { y: e.clientY, x: e.clientX, t: e.timeStamp, on: false }; moved = false; });
@@ -98,7 +100,7 @@ function draw() { document.documentElement.lang = LANG; $('lang').value = LANG; 
   document.querySelectorAll('[data-t]').forEach(e => { e.ru ??= e.innerHTML.trim().replace(/\u00a0/g, '&nbsp;'); e.innerHTML = t(e.ru); });
   document.querySelectorAll('[data-label]').forEach(e => e.setAttribute('aria-label', t(e.dataset.label)));
   if (kit) { kitLabels(kit); if (view === 'kit') goStep(st, true); } }
-$('lang').onchange = e => { setLang(e.target.value); if (sound && mute()) setSound(true); draw(); };
+$('lang').onchange = e => { setLang(e.target.value); if (sound && mute()) setSound(true); draw(); S.forEach(o => o.lang()); };
 
 // ---- вкладки по адресу
 let view = '';
