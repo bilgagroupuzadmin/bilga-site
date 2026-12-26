@@ -107,7 +107,6 @@ h1{text-transform:uppercase}
 .by{font-size:14px;color:#41AECA}
 
 /* механизмы */
-.note{margin-top:28px;font-size:14px;color:#41AECA}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .rule ul{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-top:8px}
 .rule li{background:#F2F2F2;color:var(--navy);border-radius:14px;padding:6px;font-size:13px;line-height:1.2}
