@@ -19,6 +19,15 @@ const slot = (x0, x1, r0, r1 = r0) => { const s = new T.Shape(), a = Math.asin((
 const ext = (shape, h, b = 1) => { const g = new T.ExtrudeGeometry(shape, { depth: h - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: 1, curveSegments: 14 }); g.translate(0, 0, b); return g; };
 // контур в плоскости xz, толщина вдоль y в обе стороны
 const upr = (shape, h, b = 1) => { const g = ext(shape, h, b); g.translate(0, 0, -h / 2); g.rotateX(PI / 2); return g; };
+// срез плоскостью: остаётся всё, где nx·x + nz·z >= d; место среза закрывается гранью (сечение должно быть выпуклым)
+const cut = (g, nx, nz, d) => { g = g.index ? g.toNonIndexed() : g; const P = g.attributes.position, N = g.attributes.normal, pos = [], idx = [], seen = new Map(), rim = [];
+  const add = (v) => { const k = v.map(q => Math.round(q * 1e3)).join(); if (!seen.has(k)) { seen.set(k, pos.length / 3); pos.push(v[0], v[1], v[2]); } return seen.get(k); }, far = (v) => v[0] * nx + v[2] * nz - d;
+  for (let i = 0; i < P.count; i += 3) { const t = [0, 1, 2].map(j => [P.getX(i + j), P.getY(i + j), P.getZ(i + j), N.getX(i + j), N.getY(i + j), N.getZ(i + j)]), o = [];
+    t.forEach((a, j) => { const b = t[(j + 1) % 3], u = far(a), w = far(b); if (u >= 0) o.push(a); if (u * w < 0) { const c = a.map((q, k) => q + (b[k] - q) * u / (u - w)); o.push(c); rim.push(c); } });
+    for (let j = 2; j < o.length; j++) idx.push(add(o[0]), add(o[j - 1]), add(o[j])); }
+  if (rim.length) { const m = [0, 1, 2].map(k => rim.reduce((q, v) => q + v[k], 0) / rim.length), turn = (v) => Math.atan2(v[1] - m[1], (v[0] - m[0]) * nz - (v[2] - m[2]) * nx), n = [-nx, 0, -nz];
+    rim.sort((a, b) => turn(a) - turn(b)); rim.forEach((v, i) => { const q = rim[(i + 1) % rim.length]; idx.push(add([...m, ...n]), add([...q.slice(0, 3), ...n]), add([...v.slice(0, 3), ...n])); }); }
+  const r = new T.BufferGeometry(); r.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); r.setIndex(idx); r.computeVertexNormals(); return r; };
 const lathe = (pts) => { const g = new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), 40); g.rotateX(PI / 2); return g; };
 const gear = (z, ro, rr) => { const p = []; for (let i = 0; i < z; i++) { const c = i / z * 2 * PI, w = 2 * PI / z;
   for (const [r, k] of [[rr, -.34], [ro, -.13], [ro, .13], [rr, .34]]) p.push([r * Math.cos(c + k * w), r * Math.sin(c + k * w)]); } return poly(p); };
@@ -47,7 +56,9 @@ const BUILD = {
   spool() { return [[lathe([[8, 0], [25, 0], [25, 3], [16, 9], [16, 12], [25, 21], [25, 24], [8, 24]])]]; },
   cam() { const s = slot(0, 17, 18, 13); s.holes.push(hexHole()); return [[ext(s, 12)]]; },
   crank() { const s = slot(0, 30, 20, 14); s.holes.push(hexHole()); const h = new T.CylinderGeometry(10, 11, 33, 24); h.rotateX(PI / 2); h.translate(30, 0, 30);
-    const k = new T.SphereGeometry(10, 20, 10, 0, 2 * PI, 0, PI / 2); k.rotateX(PI / 2); k.scale(1, 1, .6); k.translate(30, 0, 46.5); return [[ext(s, 14)], [h], [k]]; },
+    const k = new T.SphereGeometry(10, 20, 10, 0, 2 * PI, 0, PI / 2); k.rotateX(PI / 2); k.scale(1, 1, .6); k.translate(30, 0, 46.5);
+    // низ плеча под рукояткой срезан под 45°, чтобы не задевать соседние детали
+    const relief = (g) => cut(cut(g, -1, 1, -20.5), -9, 3.3, -287.1); return [[relief(ext(s, 14))], [relief(h)], [k]]; },
   bucket() { const s = rrect(50, 50, 12); s.holes.push(rrect(45, 45, 10, 0, 0, T.Path)); const f = rrect(47, 47, 11); f.holes.push(circ(0, 0, 8.2));
     const a = poly([[-25, 28], [-25, 46], [-6, 72], [6, 72], [25, 46], [25, 28], [15, 28], [15, 45], [2, 60], [-2, 60], [-15, 45], [-15, 28]]);
     return [[ext(s, 30, .8)], [ext(f, 2.6, 0)], [upr(a, 13)]]; },
