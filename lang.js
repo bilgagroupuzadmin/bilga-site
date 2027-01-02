@@ -300,6 +300,39 @@ BILGA, на главную | BILGA, home | BILGA, boş sahifa
 Смотри на отверстие | Look at the hole | Teşikka qara
 Держит крепко | Holds tight | Mahkam uşlaydi
 Крутится свободно | Spins freely | Erkin aylanadi
+
+Вход и регистрация | Sign in or register | Kiriş va röyxatdan ötiş
+Регистрация | Register | Röyxatdan ötiş
+Для родителей. Собранные модели сохранятся и откроются на другом телефоне. Смотреть и собирать можно и без регистрации. | For parents. Your finished models are saved and open on another phone too. You can watch and build without an account. | Ota-onalar uçun. Yasalgan modellar saqlanadi va boşqa telefonda ham oçiladi. Röyxatdan ötmasdan ham köriş va yasaş mumkin.
+Имя родителя | Parent's name | Ota yoki onaning ismi
+Телефон | Phone | Telefon
+Пароль, не меньше 8 знаков | Password, at least 8 characters | Parol, kamida 8 ta belgi
+Пароль | Password | Parol
+Мне есть 18 лет, я согласен на обработку имени и телефона. | I am 18 or older and agree to the processing of my name and phone number. | Men 18 yoşdan oşganman, ismim va telefonim qayta işlanişiga roziman.
+Что мы храним | What we store | Biz nimani saqlaymiz
+Зарегистрироваться | Register | Röyxatdan ötiş
+У меня уже есть вход | I already have an account | Menda akkaunt bor
+Вход | Sign in | Kiriş
+Войти | Sign in | Kiriş
+Забыли пароль? Позвоните нам, мы дадим новый: | Forgot your password? Call us and we will give you a new one: | Parolni unutdingizmi? Bizga qönğiroq qiling, yangisini beramiz:
+Собрано | Built | Yasalgan
+Собрано {a} из {b} | Built {a} of {b} | {b} tadan {a} tasi yasalgan
+Выйти | Sign out | Çiqiş
+Удалить аккаунт | Delete account | Akkauntni öçiriş
+Имя, телефон и собранные модели сотрутся. Вернуть их нельзя. | Your name, phone number and finished models will be erased. This cannot be undone. | Ism, telefon va yasalgan modellar öçiriladi. Ularni qaytarib bölmaydi.
+Удалить | Delete | Öçiriş
+Отмена | Cancel | Bekor qiliş
+Закрыть | Close | Yopiş
+Аккаунт удалён. | Account deleted. | Akkaunt öçirildi.
+Этот номер уже зарегистрирован. Войдите. | This number is already registered. Sign in. | Bu raqam röyxatdan ötgan. Akkauntga kiring.
+Неверный номер или пароль. | Wrong number or password. | Raqam yoki parol notöğri.
+Неверный пароль. | Wrong password. | Parol notöğri.
+Проверьте номер телефона. | Check the phone number. | Telefon raqamini tekşiring.
+Пароль: не меньше 8 знаков. | Password: at least 8 characters. | Parol: kamida 8 ta belgi.
+Напишите имя. | Enter your name. | Ismingizni yozing.
+Поставьте галочку согласия. | Tick the consent box. | Rozilik belgisini qöying.
+Слишком много попыток. Подождите 15 минут. | Too many attempts. Wait 15 minutes. | Urinişlar juda köp. 15 daqiqa kuting.
+Нет связи. Попробуйте ещё раз. | No connection. Try again. | Aloqa yöq. Yana urinib köring.
 `;
 const D = {}; for (const l of TEXT.split('\n')) if (l.trim()) { const [ru, en, uz] = l.split(' | ').map(s => s.trim()); D[ru] = { en, uz }; }
 const ok = (l) => ['ru', 'en', 'uz'].includes(l) && l;

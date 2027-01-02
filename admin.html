@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>BILGA, админка</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
+<link rel="stylesheet" href="admin.css?v=12">
+</head>
+<body>
+<header><img src="img/logo.png" alt="BILGA" width="720" height="248"><button id="out" hidden>Выйти</button></header>
+<main>
+  <form id="enter" hidden>
+    <h1>Админка</h1>
+    <label id="codebox" hidden>Одноразовый код<input name="code" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX"></label>
+    <label><span id="passname">Пароль</span><input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+    <p class="err" role="alert"></p>
+    <button class="go">Войти</button>
+    <button type="button" id="swap">Первый вход, у меня есть код</button>
+  </form>
+  <div id="panel" hidden>
+    <dl id="nums">
+      <div class="main"><dt>Сейчас на сайте</dt><dd data-n="online"></dd><dd class="sub">из них вошли в аккаунт: <b data-n="online_users"></b></dd></div>
+      <div class="main"><dt>Зарегистрировано</dt><dd data-n="total"></dd><dd class="sub">сегодня: <b data-n="today"></b>, за 7 дней: <b data-n="week"></b></dd></div>
+    </dl>
+    <p id="state" role="status"></p>
+    <div class="top"><h2>Пользователи</h2><input id="find" type="search" placeholder="Имя или телефон" aria-label="Поиск"></div>
+    <div class="scroll"><table><thead><tr><th>Имя</th><th>Телефон</th><th>Регистрация</th><th>Был на сайте</th><th>Собрал</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="none" hidden>Никого не нашлось.</p>
+    <button id="more" hidden>Показать ещё</button>
+  </div>
+</main>
+<dialog id="ask"><p id="asktext"></p><p id="askpass" hidden></p><div><button id="yes" class="go"></button><button id="no">Закрыть</button></div></dialog>
+<script src="admin.js?v=12"></script>
+</body>
+</html>

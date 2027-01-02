@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap">
-<link rel="stylesheet" href="site.css?v=11">
+<link rel="stylesheet" href="site.css?v=12">
 </head>
 <body>
 <header>
@@ -23,6 +23,7 @@
     <a href="#mech" id="tab-mech" data-t>Механизмы</a>
     <a href="#kits" id="tab-kits" data-t>Инструкции</a>
   </nav>
+  <button id="acc" class="round" data-label="Вход и регистрация" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></button>
   <label class="lang"><span id="langcode">RU</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     <select id="lang" aria-label="Язык, Language, Til"><option value="ru" lang="ru">Русский</option><option value="en" lang="en">English</option><option value="uz" lang="uz">Özbekça</option></select></label>
 </header>
@@ -82,19 +83,22 @@
     <p class="motto">BUILD<br>THINK<br>SOLVE<i>.</i></p>
     <p data-t><b>Собирайте вместе со взрослым.</b> Не для детей до 3 лет: при поломке возможны мелкие части. Перед игрой проверьте детали на трещины. Шнур и ремень не надевать на шею и пальцы.</p>
     <p data-t>ООО «BILGA GROUP», Ташкент. +998&nbsp;77&nbsp;282&nbsp;52&nbsp;25. Instagram: bilga.uz</p>
+    <p><a href="privacy.html" data-t>Что мы храним</a></p>
     <p class="by" lang="en">created by Akhmadkhon Latipov</p>
   </footer>
 </template>
+<dialog id="account" data-label="Вход и регистрация"></dialog>
 <div id="toast" role="status"></div>
 
 <script src="three.min.js"></script>
-<script src="lang.js?v=11"></script>
-<script src="golos/spisok.js?v=11"></script>
-<script src="parts-data.js?v=11"></script>
-<script src="steps.js?v=11"></script>
-<script src="mech.js?v=11"></script>
-<script src="model.js?v=11"></script>
-<script src="shorts.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="lang.js?v=12"></script>
+<script src="golos/spisok.js?v=12"></script>
+<script src="parts-data.js?v=12"></script>
+<script src="steps.js?v=12"></script>
+<script src="mech.js?v=12"></script>
+<script src="model.js?v=12"></script>
+<script src="shorts.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="account.js?v=12"></script>
 </body>
 </html>
