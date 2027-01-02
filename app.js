@@ -20,7 +20,7 @@ function say(s) { hush(); phrase = s; if (!sound) return; const f = rec(s); if (
 function phone(s) { if (mute()) return; const txt = spoken() === 'ru' ? s : t(s), u = new SpeechSynthesisUtterance(txt); const v = voice(); u.lang = v ? v.lang : VOICE[spoken()]; if (v) u.voice = v; u.rate = .95; u.pitch = 1.15; phone.u = u; synth.speak(u); }
 function setSound(v) { if (v && !rec(phrase) && mute()) { toast(t('На этом устройстве нет русского голоса. Читайте вслух сами.')); v = false; }
   sound = v; $('voice2').innerHTML = v ? IC.on : IC.off; $('voice2').setAttribute('aria-pressed', v); if (!v) hush(); else speakNow(); }
-let tt; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(tt); tt = setTimeout(() => $('toast').className = '', 3500); }
+let tt; window.toast = toast; function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; clearTimeout(tt); tt = setTimeout(() => $('toast').className = '', 3500); }
 
 // ---- видео
 const feed = $('feed');
@@ -68,7 +68,7 @@ $('shorts').addEventListener('wheel', e => { if (e.ctrlKey || !e.deltaY) return;
   const again = pause || a > lastD * 1.6 + 6; lastD = a; if (pause || Math.sign(d) !== Math.sign(sum)) sum = 0;
   if (t - stepped < 450 || stepped && !again && sum === 0 && t - stepped < 2500) return; // хвост инерции тачпада
   sum += d; if (Math.abs(sum) >= 30) { stepped = t; sum = 0; step(d > 0 ? 1 : -1); } }, { passive: false });
-addEventListener('keydown', e => { if (view === 'kit') { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); }
+addEventListener('keydown', e => { if ($('account').open) return; if (view === 'kit') { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); }
   if (view === 'shorts' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
   if (view === 'shorts' && e.key === ' ' && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); if (S[act]) toggle(S[act]); } });
 
@@ -92,7 +92,7 @@ function goStep(i, same) { const n = kit.steps.length; st = Math.max(-1, Math.mi
   const links = rel.length ? `<div><h3>${t(kit.mech ? 'Где пригодится' : 'Как это работает')}</h3><p class="links">${rel.map(q => `<a class="btn" href="${href(q)}">${t(q.name)}</a>`).join('')}</p></div>` : '';
   $('kidea').innerHTML = kit.mech ? (kit.rule && (st < 0 || fin) ? ruleHtml(kit.rule) : '') + (fin ? links : '') : fin ? `<div><h3>${t('Придумай своё')}</h3>${t(kit.idea)}</div>${sh ? `<a class="btn" href="#short-${sh.slug}">${t('Мультик')}: ${t(sh.name).toLowerCase()}</a>` : ''}${links}` : '';
   [...$('bar').children].forEach((b, j) => { b.classList.toggle('on', j <= st + 1); j === st + 1 ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); });
-  document.querySelector('.scroller footer').hidden = !fin;
+  document.querySelector('.scroller footer').hidden = !fin; if (fin && !kit.mech && window.markBuilt) markBuilt(kit.slug);
   $('prev').disabled = st < 0; $('next').textContent = t(st < 0 ? 'Начать' : fin ? kit.mech ? 'К механизмам' : 'К моделям' : 'Дальше');
   if (same) { say(line); return; } // сменился только язык
   if (viewer) { viewer.go(st < 0 ? n : st); viewer.force = fin; $('side').className = viewer.isBack ? 'on' : ''; } document.querySelector('.scroller').scrollTop = 0; say(line); }

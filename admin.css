@@ -1,0 +1,17 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0A0A29;color:#fff;font:400 16px/1.45 Arimo,Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 20px;min-height:64px;border-bottom:1px solid #205765}header img{height:30px;width:auto}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}h1{font-size:28px;margin:0}h2{font-size:22px;margin:0}p{margin:0}
+button,input{font:400 16px Arimo,Arial,sans-serif;min-height:46px;border-radius:14px}
+button{border:0;padding:0 16px;background:#205765;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.5}.go{background:#51D9FC;color:#0A0A29}
+input{border:2px solid #318297;padding:0 14px;background:#fff;color:#0A0A29;width:100%}:focus-visible{outline:3px solid #51D9FC;outline-offset:2px}
+#enter{max-width:400px;margin:5vh auto;display:grid;gap:14px}label{display:grid;gap:4px}.err{color:#51D9FC;font-weight:700}.err:empty{display:none}
+#nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0}
+#nums>div{background:#102B32;border-radius:22px;padding:20px 22px}dt{font-weight:700}dd{margin:0;font-size:56px;line-height:1.15;font-weight:700;color:#51D9FC}.sub{font-size:15px;line-height:1.4;font-weight:400;color:#fff}
+#state{margin:12px 2px 32px;font-size:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}.top input{max-width:280px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:820px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #205765}th{font-size:14px}td{overflow-wrap:anywhere}
+td:first-child{min-width:140px}td:nth-child(n+2){white-space:nowrap}td:last-child{text-align:right}td button{min-height:38px;padding:0 12px;font-size:14px;margin-left:6px}.now{color:#51D9FC;font-weight:700}
+#more,#none{margin-top:16px}
+dialog{background:#0A0A29;color:#fff;border:1px solid #205765;border-radius:22px;padding:22px;width:min(420px,calc(100vw - 24px))}dialog::backdrop{background:rgba(10,10,41,.8)}dialog div{display:flex;gap:10px;margin-top:18px}
+#askpass{font-size:26px;font-weight:700;color:#51D9FC;margin-top:12px;user-select:all}
